@@ -178,6 +178,13 @@ omit units that do not need changes.`
 	if err != nil {
 		return nil, err
 	}
+	originals := make(map[string]string, len(units))
+	for _, unit := range units {
+		originals[unit.ID] = unit.Text
+	}
+	for i := range edits {
+		edits[i].OriginalText = originals[edits[i].ID]
+	}
 	if err := validateKnownSkills(edits, units, facts); err != nil {
 		return nil, err
 	}

@@ -61,6 +61,14 @@ func TestApplyEditsRejectsInvalidEdits(t *testing.T) {
 	}
 }
 
+func TestApplySelectedEditsRejectsStaleSource(t *testing.T) {
+	tex := `\begin{document}\resumeItem{changed}\end{document}`
+	_, err := (&App{}).ApplySelectedEdits(tex, []UnitEdit{{ID: "b1", OriginalText: "previous", Text: "replacement"}})
+	if err == nil {
+		t.Fatal("expected stale edit to be rejected")
+	}
+}
+
 func TestExtractUnitsRejectsMalformedDocument(t *testing.T) {
 	if _, err := ExtractUnits(`\resumeItem{not in a document}`); err == nil {
 		t.Fatal("expected an error when document body is missing")

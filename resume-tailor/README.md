@@ -11,6 +11,11 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   keyring; the endpoint, model, and settings stay in the user config directory.
 - Tailoring sends the job description, supplied facts, and extracted text to
   that endpoint only after you choose **Tailor + compile**.
+- Proposed edits are reviewed individually before they are applied. After a
+  successful compile, save the `.tex` and PDF to a chosen folder or copy the
+  source. ZIP export currently contains `main.tex` only; multi-file projects
+  and bundling `.cls` files/assets require project import, which is not yet
+  supported.
 
 ## Requirements
 

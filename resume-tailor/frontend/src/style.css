@@ -208,3 +208,19 @@ kbd { min-width: 18px; padding: 2px 4px; border: 1px solid #3a3d35; border-radiu
   .workspace { grid-template-columns: 1fr; }
   .preview-panel { min-height: 440px; }
 }
+.edit-review { padding: 16px; border-bottom: 1px solid var(--line); background: #151713; }
+.review-heading { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.review-heading h2 { margin: 4px 0 0; font-size: 16px; font-weight: 500; }
+.edit-card { display: flex; gap: 12px; padding: 12px 0; border-top: 1px solid var(--line); cursor: pointer; }
+.edit-card input { align-self: flex-start; margin-top: 3px; accent-color: var(--acid); }
+.edit-copy { display: grid; gap: 5px; min-width: 0; }
+.edit-id { color: #9da18f; font: 9px var(--mono); letter-spacing: .08em; }
+.edit-original, .edit-proposed { color: #c2c4b9; font: 11px/1.6 var(--mono); overflow-wrap: anywhere; }
+.edit-proposed { color: var(--acid); }
+.review-reject { margin-top: 8px; border: 0; background: none; color: #a9ad9c; font-size: 10px; text-decoration: underline; cursor: pointer; }
+.naming-fields { display: flex; gap: 12px; margin: 0 16px 12px; }
+.naming-fields label { flex: 1; color: #9da18f; font: 9px var(--mono); letter-spacing: .08em; }
+.naming-fields input { display: block; width: 100%; margin-top: 6px; padding: 8px; border: 1px solid var(--line); background: #11130f; color: var(--text); font: 11px var(--mono); }
+.source-actions { display: flex; gap: 6px; justify-content: flex-end; padding: 0 16px 10px; }
+.source-actions button { border: 1px solid var(--line); background: #171915; color: #c2c4b9; padding: 6px 8px; font-size: 9px; cursor: pointer; }
+.export-message { margin: 0; padding: 0 16px 8px; color: var(--acid); font: 10px var(--mono); }

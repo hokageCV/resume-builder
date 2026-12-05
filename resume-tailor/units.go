@@ -18,8 +18,26 @@ type EditableUnit struct {
 }
 
 type UnitEdit struct {
-	ID   string `json:"id"`
-	Text string `json:"text"`
+	ID           string `json:"id"`
+	OriginalText string `json:"originalText"`
+	Text         string `json:"text"`
+}
+
+func (a *App) ApplySelectedEdits(tex string, edits []UnitEdit) (string, error) {
+	units, err := ExtractUnits(tex)
+	if err != nil {
+		return "", err
+	}
+	current := make(map[string]string, len(units))
+	for _, unit := range units {
+		current[unit.ID] = unit.Text
+	}
+	for _, edit := range edits {
+		if original, ok := current[edit.ID]; !ok || original != edit.OriginalText {
+			return "", fmt.Errorf("source changed since edit %q was proposed; tailor again", edit.ID)
+		}
+	}
+	return ApplyEdits(tex, edits)
 }
 
 // ExtractUnits finds resumeItem arguments and the first item under a Summary

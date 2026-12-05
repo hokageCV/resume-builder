@@ -1,6 +1,7 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { Compile, GetSettings, RepairCompile, SaveSettings, Shorten, Tailor } from '../wailsjs/go/main/App.js'
+  import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SaveSettings, Shorten, Tailor } from '../wailsjs/go/main/App.js'
+  import type { main } from '../wailsjs/go/models'
 
   let tex = `\\documentclass[letterpaper,11pt]{article}
 \\usepackage[margin=0.7in]{geometry}
@@ -37,10 +38,16 @@
   let errorTitle = 'Compilation failed'
   let compiling = false
   let tailoring = false
+  let proposedEdits: main.UnitEdit[] = []
+  let acceptedEditIDs = new Set<string>()
   let repairAttempted = false
   let jobDescription = ''
   let facts = ''
   let pageCount = 0
+  let pdfBase64 = ''
+  let company = ''
+  let role = ''
+  let exportMessage = ''
   let settingsOpen = false
   let settings = {
     baseUrl: 'https://api.openai.com/v1',
@@ -58,6 +65,7 @@
     compiling = true
     error = ''
     warning = ''
+    pdfBase64 = ''
     errorTitle = 'Compilation failed'
     compileLog = ''
     try {
@@ -67,6 +75,7 @@
         error = result.error
         return
       }
+      pdfBase64 = result.pdfBase64
       if (pdfUrl) URL.revokeObjectURL(pdfUrl)
       const binary = atob(result.pdfBase64)
       const bytes = Uint8Array.from(binary, (character) => character.charCodeAt(0))
@@ -110,11 +119,33 @@
         error = result.error
         return
       }
-      tex = result.tex
+      proposedEdits = result.edits
+      acceptedEditIDs = new Set(result.edits.map((edit) => edit.id))
+      if (proposedEdits.length === 0) return
+      return
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause)
+    } finally {
+      tailoring = false
+    }
+  }
+
+  async function applyReviewedEdits(): Promise<void> {
+    if (!proposedEdits.length || compiling || tailoring) return
+    if (acceptedEditIDs.size === 0) {
+      proposedEdits = []
+      return
+    }
+    tailoring = true
+    error = ''
+    warning = ''
+    errorTitle = 'Compilation failed'
+    try {
+      tex = await ApplySelectedEdits(tex, proposedEdits.filter((edit) => acceptedEditIDs.has(edit.id)))
+      proposedEdits = []
       await compile()
       if (error || pageCount <= 1) return
-
-      const shortened = await Shorten(jobDescription, facts, tex, result.edits.map((edit) => edit.id))
+      const shortened = await Shorten(jobDescription, facts, tex, Array.from(acceptedEditIDs))
       if (shortened.error) {
         warning = `The PDF is still ${pageCount} pages. Automatic shortening failed: ${shortened.error}`
         return
@@ -128,6 +159,40 @@
       error = cause instanceof Error ? cause.message : String(cause)
     } finally {
       tailoring = false
+    }
+  }
+
+  function toggleEdit(id: string): void {
+    const next = new Set(acceptedEditIDs)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    acceptedEditIDs = next
+  }
+
+  async function copySource(): Promise<void> {
+    try {
+      await navigator.clipboard.writeText(tex)
+      exportMessage = 'LaTeX source copied.'
+    } catch (cause) {
+      exportMessage = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  async function saveDraft(): Promise<void> {
+    try {
+      const saved = await SaveDraft(tex, pdfBase64, company, role)
+      exportMessage = saved ? `Saved ${saved}.{tex,pdf}` : ''
+    } catch (cause) {
+      exportMessage = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  async function exportSource(): Promise<void> {
+    try {
+      const saved = await ExportSource(tex)
+      exportMessage = saved ? `Exported ${saved} (source only).` : ''
+    } catch (cause) {
+      exportMessage = cause instanceof Error ? cause.message : String(cause)
     }
   }
 
@@ -228,11 +293,35 @@
       <label for="job-description">JOB DESCRIPTION<textarea id="job-description" bind:value={jobDescription} placeholder="Paste the role description here…" spellcheck="true"></textarea></label>
       <label for="facts">YOUR FACTS<textarea id="facts" bind:value={facts} placeholder="Skills, tools, experience, and results you can substantiate…" spellcheck="true"></textarea></label>
     </div>
+    <div class="naming-fields">
+      <label>COMPANY <input bind:value={company} placeholder="Company" /></label>
+      <label>ROLE <input bind:value={role} placeholder="Role" /></label>
+    </div>
     <p class="privacy-note">Tailoring sends only the job description, facts, and extracted editable text to the model endpoint in Settings. The LaTeX preamble and layout stay on this device.</p>
   </section>
 
   <section class="workspace" aria-label="Resume editor and preview">
     <div class="editor-panel">
+      {#if proposedEdits.length}
+        <section class="edit-review" aria-label="Review proposed edits">
+          <div class="review-heading">
+            <div><span class="step">REVIEW / {proposedEdits.length} CHANGES</span><h2>Choose what to keep</h2></div>
+            <button class="compile-button" onclick={applyReviewedEdits} disabled={tailoring || compiling}>
+              Apply selected + compile
+            </button>
+          </div>
+          {#each proposedEdits as edit (edit.id)}
+            <label class="edit-card">
+              <input type="checkbox" checked={acceptedEditIDs.has(edit.id)} onchange={() => toggleEdit(edit.id)} />
+              <span class="edit-copy">
+                <span class="edit-id">{edit.id} · ORIGINAL</span><span class="edit-original">{edit.originalText}</span>
+                <span class="edit-id">PROPOSED</span><span class="edit-proposed">{edit.text}</span>
+              </span>
+            </label>
+          {/each}
+          <button class="review-reject" onclick={() => { proposedEdits = []; acceptedEditIDs = new Set() }}>Reject all</button>
+        </section>
+      {/if}
       <div class="panel-heading">
         <div>
           <span class="step">01 / SOURCE</span>
@@ -240,6 +329,12 @@
         </div>
         <span class="file-chip"><span class="file-dot"></span> main.tex</span>
       </div>
+      <div class="source-actions">
+        <button onclick={copySource}>Copy .tex</button>
+        <button onclick={exportSource}>Export ZIP</button>
+        {#if pdfBase64}<button onclick={saveDraft}>Save .tex + PDF</button>{/if}
+      </div>
+      {#if exportMessage}<p class="export-message" role="status">{exportMessage}</p>{/if}
       <label class="sr-only" for="tex-source">LaTeX source</label>
       <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
       <div class="editor-footer">

@@ -1,9 +1,11 @@
 package main
 
 import (
+	"archive/zip"
 	"context"
 	"encoding/base64"
 	"fmt"
+	"io"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,11 +13,97 @@ import (
 	"time"
 
 	"github.com/pdfcpu/pdfcpu/pkg/api"
+	"github.com/wailsapp/wails/v2/pkg/runtime"
 )
 
 // App struct
 type App struct {
 	ctx context.Context
+}
+
+func (a *App) SaveDraft(tex, pdfBase64, company, role string) (string, error) {
+	if a.ctx == nil {
+		return "", fmt.Errorf("desktop file dialog is unavailable")
+	}
+	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
+	if err != nil {
+		return "", fmt.Errorf("decode PDF: %w", err)
+	}
+	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose where to save your resume"})
+	if err != nil {
+		return "", err
+	}
+	if dir == "" {
+		return "", nil
+	}
+	stem := outputStem(company, role)
+	if err := os.WriteFile(filepath.Join(dir, stem+".tex"), []byte(tex), 0o600); err != nil {
+		return "", err
+	}
+	if err := os.WriteFile(filepath.Join(dir, stem+".pdf"), pdf, 0o600); err != nil {
+		return "", err
+	}
+	return filepath.Join(dir, stem), nil
+}
+
+func (a *App) ExportSource(tex string) (string, error) {
+	if a.ctx == nil {
+		return "", fmt.Errorf("desktop file dialog is unavailable")
+	}
+	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
+		Title:           "Export LaTeX source",
+		DefaultFilename: "resume-source.zip",
+		Filters:         []runtime.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
+	})
+	if err != nil || path == "" {
+		return path, err
+	}
+	if filepath.Ext(path) == "" {
+		path += ".zip"
+	}
+	file, err := os.Create(path)
+	if err != nil {
+		return "", err
+	}
+	archive := zip.NewWriter(file)
+	entry, err := archive.Create("main.tex")
+	if err == nil {
+		_, err = io.WriteString(entry, tex)
+	}
+	closeErr := archive.Close()
+	fileErr := file.Close()
+	if err != nil {
+		return "", err
+	}
+	if closeErr != nil {
+		return "", closeErr
+	}
+	if fileErr != nil {
+		return "", fileErr
+	}
+	return path, nil
+}
+
+func outputStem(company, role string) string {
+	clean := func(value string) string {
+		var b strings.Builder
+		lastUnderscore := false
+		for _, r := range strings.TrimSpace(value) {
+			if r >= 'a' && r <= 'z' || r >= 'A' && r <= 'Z' || r >= '0' && r <= '9' {
+				b.WriteRune(r)
+				lastUnderscore = false
+			} else if !lastUnderscore && b.Len() > 0 {
+				b.WriteByte('_')
+				lastUnderscore = true
+			}
+		}
+		return strings.Trim(b.String(), "_")
+	}
+	stem := strings.Trim(strings.Join([]string{clean(company), clean(role)}, "_"), "_")
+	if stem == "" {
+		stem = "Resume"
+	}
+	return stem + "_" + time.Now().Format("2006-01-02")
 }
 
 // NewApp creates a new App application struct

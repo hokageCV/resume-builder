@@ -50,8 +50,8 @@ Cover letters, multi-page resumes, resume parsing from PDF/Word, cloud sync, use
 - [x] If compile fails: show log; optional single "Ask LLM to fix" button (max 1 retry).
 
 ### Phase 3: Workflow polish
-- [ ] Per-bullet diff with accept/reject (simple list: old vs new, checkbox).
-- [ ] Auto-save to `output/Company_Role_YYYY-MM-DD.{tex,pdf}`.
+- [x] Per-bullet diff with accept/reject (simple list: old vs new, checkbox).
+- [x] Save `.tex` and PDF to a chosen folder as `Company_Role_YYYY-MM-DD.{tex,pdf}`.
 - [ ] Copy .tex / Export .zip (.tex + .cls + assets).
 
 ## Done when
