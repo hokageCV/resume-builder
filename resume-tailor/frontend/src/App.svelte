@@ -4,42 +4,8 @@
   import type { main } from '../wailsjs/go/models'
   import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, defaultSectionOrder, normalizeSectionOrder, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
 
-  let resume: ResumeData = $state(blankResume())
-  const savedResume = typeof localStorage === 'undefined' ? null : localStorage.getItem('resume-tailor-manual-resume')
-  if (savedResume) {
-    try {
-      const parsed = JSON.parse(savedResume)
-      resume = {
-        ...blankResume(),
-        ...parsed,
-        layout: { ...defaultLayout, ...parsed.layout },
-        sectionOrder: normalizeSectionOrder(parsed.sectionOrder),
-        experience: Array.isArray(parsed.experience)
-          ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => {
-              const experience = { ...blankExperience(), ...item }
-              if (experience.company === 'Makerble' && experience.title === 'Software Engineer II' && !experience.stack) {
-                experience.stack = 'Ruby on Rails | PostgreSQL | Redis | JavaScript | Docker'
-              }
-              return experience
-            })
-          : blankResume().experience,
-        projects: Array.isArray(parsed.projects)
-          ? parsed.projects.map((item: Partial<ResumeData['projects'][number]>) => {
-              const project = { ...blankProject(), ...item }
-              if (project.name === 'Simple RSS' && !project.liveURL) project.liveURL = 'https://simple-rss.chaitanyavaru.com'
-              if (project.name === 'Pravah' && !project.liveURL) project.liveURL = 'https://pravah.chaitanyavaru.com'
-              return project
-            })
-          : blankResume().projects,
-        education: Array.isArray(parsed.education)
-          ? parsed.education.map((item: Partial<ResumeData['education'][number]>) => ({ ...blankEducation(), ...item }))
-          : blankResume().education,
-      }
-    } catch {
-      // Ignore invalid local draft data and start with an empty form.
-    }
-  } else {
-    resume = {
+  function createStarterResume(): ResumeData {
+    return {
       ...blankResume(),
       name: 'Chaitanya Varu',
       email: 'chaitanyavaru@gmail.com',
@@ -61,6 +27,60 @@
       education: [{ school: 'Bhilai Institute of Technology', location: 'Durg', degree: 'B.Tech, Computer Science Engineering', dates: 'Jul 2019 - Jun 2023' }],
     }
   }
+  type ResumeVariant = {
+    id: string
+    name: string
+    parentId: string | null
+    updatedAt: string
+    data: ResumeData
+  }
+  const variantsStorageKey = 'resume-tailor-variants'
+  const activeVariantStorageKey = 'resume-tailor-active-variant'
+  function loadVariants(): ResumeVariant[] {
+    try {
+      const stored = localStorage.getItem(variantsStorageKey)
+      if (stored) {
+        const parsed = JSON.parse(stored) as ResumeVariant[]
+        if (Array.isArray(parsed) && parsed.length > 0) {
+          return parsed.map((variant) => ({
+            ...variant,
+            parentId: variant.parentId ?? null,
+            updatedAt: variant.updatedAt || new Date().toISOString(),
+            data: loadResumeData(variant.data ?? {}),
+          }))
+        }
+      }
+    } catch {
+      // Migrate from the previous single-draft storage below.
+    }
+
+    let base = createStarterResume()
+    try {
+      const legacy = localStorage.getItem('resume-tailor-manual-resume')
+      if (legacy) base = loadResumeData(JSON.parse(legacy))
+    } catch {
+      // Fall back to the starter resume if the old draft is invalid.
+    }
+    const variant: ResumeVariant = {
+      id: crypto.randomUUID(),
+      name: 'Base resume',
+      parentId: null,
+      updatedAt: new Date().toISOString(),
+      data: base,
+    }
+    localStorage.setItem(variantsStorageKey, JSON.stringify([variant]))
+    return [variant]
+  }
+  const initialVariants = typeof localStorage === 'undefined' ? [] : loadVariants()
+  const savedActiveVariantId = typeof localStorage === 'undefined' ? '' : localStorage.getItem(activeVariantStorageKey)
+  const initialActiveVariantId = initialVariants.some((variant) => variant.id === savedActiveVariantId)
+    ? savedActiveVariantId!
+    : initialVariants[0]?.id || ''
+  let variants = $state<ResumeVariant[]>(initialVariants)
+  let activeVariantId = $state(initialActiveVariantId)
+  let resume: ResumeData = $state(initialVariants.find((variant) => variant.id === initialActiveVariantId)?.data ?? createStarterResume())
+  let variantNameDraft = $state('')
+  let showVariantForm = $state(false)
   let tex = $state('')
   let sourceMode = $state(false)
   let pdfUrl = $state('')
@@ -115,7 +135,88 @@
 
   function syncResume(): void {
     tex = resumeToLatex(resume)
-    if (typeof localStorage !== 'undefined') localStorage.setItem('resume-tailor-manual-resume', JSON.stringify(resume))
+    if (typeof localStorage === 'undefined') return
+    localStorage.setItem('resume-tailor-manual-resume', JSON.stringify(resume))
+    if (!activeVariantId) return
+    const updatedAt = new Date().toISOString()
+    variants = variants.map((variant) => variant.id === activeVariantId ? { ...variant, data: resume, updatedAt } : variant)
+    localStorage.setItem(variantsStorageKey, JSON.stringify(variants))
+  }
+
+  function switchVariant(id: string): void {
+    if (id === activeVariantId) return
+    const selected = variants.find((variant) => variant.id === id)
+    if (!selected) return
+    activeVariantId = id
+    resume = loadResumeData(selected.data)
+    localStorage.setItem(activeVariantStorageKey, id)
+    proposedEdits = []
+    acceptedEditIDs = new Set()
+    error = ''
+    warning = ''
+    pageCount = 0
+    pdfBase64 = ''
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    pdfUrl = ''
+    syncResume()
+  }
+
+  function createVariant(): void {
+    const name = variantNameDraft.trim()
+    if (!name) return
+    const variant: ResumeVariant = {
+      id: crypto.randomUUID(),
+      name,
+      parentId: activeVariantId || null,
+      updatedAt: new Date().toISOString(),
+      data: loadResumeData(resume),
+    }
+    variants = [...variants, variant]
+    activeVariantId = variant.id
+    localStorage.setItem(variantsStorageKey, JSON.stringify(variants))
+    localStorage.setItem(activeVariantStorageKey, variant.id)
+    variantNameDraft = ''
+    showVariantForm = false
+    proposedEdits = []
+    acceptedEditIDs = new Set()
+    error = ''
+    warning = ''
+    pdfBase64 = ''
+    pageCount = 0
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    pdfUrl = ''
+    syncResume()
+    exportMessage = `Created ${variant.name} as a copy of the current resume.`
+  }
+
+  function loadResumeData(data: Partial<ResumeData>): ResumeData {
+    const defaults = blankResume()
+    return {
+      ...defaults,
+      ...data,
+      layout: { ...defaultLayout, ...data.layout },
+      sectionOrder: normalizeSectionOrder(data.sectionOrder),
+      experience: Array.isArray(data.experience)
+        ? data.experience.map((item) => {
+            const experience = { ...blankExperience(), ...item }
+            if (experience.company === 'Makerble' && experience.title === 'Software Engineer II' && !experience.stack) {
+              experience.stack = 'Ruby on Rails | PostgreSQL | Redis | JavaScript | Docker'
+            }
+            return experience
+          })
+        : defaults.experience,
+      projects: Array.isArray(data.projects)
+        ? data.projects.map((item) => {
+            const project = { ...blankProject(), ...item }
+            if (project.name === 'Simple RSS' && !project.liveURL) project.liveURL = 'https://simple-rss.chaitanyavaru.com'
+            if (project.name === 'Pravah' && !project.liveURL) project.liveURL = 'https://pravah.chaitanyavaru.com'
+            return project
+          })
+        : defaults.projects,
+      education: Array.isArray(data.education)
+        ? data.education.map((item) => ({ ...blankEducation(), ...item }))
+        : defaults.education,
+    }
   }
 
   function moveSection(section: ResumeSection, offset: number): void {
@@ -510,13 +611,30 @@
     <div class="editor-panel">
       <div class="panel-heading">
         <div>
-          <span class="step">RESUME DETAILS</span>
-          <h2>Build your resume</h2>
+          <span class="step">RESUME VARIANTS</span>
+          <div class="resume-heading-row">
+            <select class="variant-select" aria-label="Switch resume variant" value={activeVariantId} onchange={(event) => switchVariant(event.currentTarget.value)}>
+              {#each variants as variant}
+                <option value={variant.id}>{variant.name}</option>
+              {/each}
+            </select>
+          </div>
         </div>
-        <button class="source-toggle" onclick={() => { sourceMode = !sourceMode; if (!sourceMode) syncResume() }}>
-          {sourceMode ? 'Back to form' : 'Advanced source'}
-        </button>
+        <div class="panel-heading-actions">
+          <button class="source-toggle" onclick={() => { sourceMode = !sourceMode; if (!sourceMode) syncResume() }}>
+            {sourceMode ? 'Back to form' : 'Advanced source'}
+          </button>
+          <button class="variant-fork-button" onclick={() => { variantNameDraft = ''; showVariantForm = !showVariantForm }}>Fork</button>
+        </div>
       </div>
+      {#if showVariantForm}
+        <form class="variant-form" onsubmit={(event) => { event.preventDefault(); createVariant() }}>
+          <label for="variant-name">FORK CURRENT RESUME AS</label>
+          <input id="variant-name" bind:value={variantNameDraft} placeholder="e.g. Backend roles" maxlength="60" required />
+          <button class="variant-fork-button" type="submit" disabled={!variantNameDraft.trim()}>Fork resume</button>
+          <button class="variant-cancel" type="button" onclick={() => { showVariantForm = false; variantNameDraft = '' }}>Cancel</button>
+        </form>
+      {/if}
       {#if sourceMode}
         <label class="sr-only" for="tex-source">LaTeX source</label>
         <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
