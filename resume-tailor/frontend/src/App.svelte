@@ -614,13 +614,6 @@
     </dialog>
   {/if}
 
-  <section class="intro">
-    <div>
-      <p class="eyebrow">YOUR DOCUMENT, YOUR MACHINE</p>
-      <h1>Make the next draft<br /><em>the right one.</em></h1>
-    </div>
-  </section>
-
   <section class="workspace" aria-label="Resume editor and preview">
     <div class="editor-panel">
       <div class="panel-heading">
@@ -830,7 +823,6 @@
       <div class="panel-heading preview-heading">
         <div>
           <span class="step">02 / PREVIEW</span>
-          <h2>Page proof</h2>
         </div>
       {#if pageCount > 0}<span class:over-limit={pageCount > 1} class="page-count">{pageCount} {pageCount === 1 ? 'PAGE' : 'PAGES'}</span>{/if}
       </div>
@@ -867,7 +859,4 @@
     </div>
   </section>
 
-  <footer class="bottomline">
-    <span>TECTONIC · LOCAL PDF COMPILATION</span>
-  </footer>
 </main>
