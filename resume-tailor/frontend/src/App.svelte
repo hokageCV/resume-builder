@@ -92,14 +92,17 @@
   let clearAPIKey = $state(false)
   let settingsMessage = $state('')
   let settingsError = $state('')
-  const defaultCollapsedSections: Record<ResumeSection, boolean> = {
+  type CollapsibleSection = ResumeSection | 'layout' | 'contact'
+  const defaultCollapsedSections: Record<CollapsibleSection, boolean> = {
+    layout: false,
+    contact: false,
     summary: false,
     experience: false,
     projects: false,
     skills: false,
     education: false,
   }
-  let collapsedSections = $state<Record<ResumeSection, boolean>>({ ...defaultCollapsedSections })
+  let collapsedSections = $state<Record<CollapsibleSection, boolean>>({ ...defaultCollapsedSections })
   let draggedSection = $state<ResumeSection | null>(null)
   let draggedEntry = $state<{ section: 'experience' | 'projects'; index: number } | null>(null)
   const collapsedStorageKey = 'resume-tailor-collapsed-sections'
@@ -125,7 +128,7 @@
     syncResume()
   }
 
-  function setSectionCollapsed(section: ResumeSection, collapsed: boolean): void {
+  function setSectionCollapsed(section: CollapsibleSection, collapsed: boolean): void {
     collapsedSections[section] = collapsed
     localStorage.setItem(collapsedStorageKey, JSON.stringify(collapsedSections))
   }
@@ -520,22 +523,45 @@
       {:else}
         <div class="form-scroll">
           <section class="form-section">
-            <h3>Contact</h3>
-            <div class="form-grid">
-              <label>FULL NAME<input bind:value={resume.name} oninput={syncResume} placeholder="Your name" /></label>
-              <label>EMAIL<input type="text" inputmode="email" bind:value={resume.email} oninput={syncResume} placeholder="you@example.com" /></label>
-              <label>PHONE<input type="tel" bind:value={resume.phone} oninput={syncResume} placeholder="+1 555 123 4567" /></label>
-              <label>LOCATION<input bind:value={resume.location} oninput={syncResume} placeholder="City, Country" /></label>
-              <label>WEBSITE<input type="text" inputmode="url" bind:value={resume.website} oninput={syncResume} placeholder="yourwebsite.com" /></label>
-              <label>LINKEDIN<input type="text" inputmode="url" bind:value={resume.linkedin} oninput={syncResume} placeholder="linkedin.com/in/you" /></label>
-              <label>GITHUB<input type="text" inputmode="url" bind:value={resume.github} oninput={syncResume} placeholder="github.com/you" /></label>
+            <div class="utility-section-header">
+              <button class="collapse-button" aria-expanded={!collapsedSections.layout} onclick={() => setSectionCollapsed('layout', !collapsedSections.layout)}>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Page layout</span>
+              </button>
             </div>
+            {#if !collapsedSections.layout}
+              <div class="layout-grid">
+                <label>TOP MARGIN <span>{resume.layout.marginTop.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginTop} oninput={syncResume} /></label>
+                <label>BOTTOM MARGIN <span>{resume.layout.marginBottom.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginBottom} oninput={syncResume} /></label>
+                <label>SIDE MARGINS <span>{resume.layout.marginHorizontal.toFixed(2)} in</span><input type="range" min="0.35" max="1.1" step="0.01" bind:value={resume.layout.marginHorizontal} oninput={syncResume} /></label>
+                <label>SPACE AFTER SECTION <span>{resume.layout.sectionGap} pt</span><input type="range" min="0" max="16" step="1" bind:value={resume.layout.sectionGap} oninput={syncResume} /></label>
+                <label>ITEM GAP <span>{resume.layout.itemGap} pt</span><input type="range" min="-5" max="8" step="1" bind:value={resume.layout.itemGap} oninput={syncResume} /></label>
+              </div>
+              <button class="add-button layout-reset" onclick={() => { resume.layout = { ...defaultLayout }; syncResume() }}>Reset layout</button>
+            {/if}
+          </section>
+          <section class="form-section">
+            <div class="utility-section-header">
+              <button class="collapse-button" aria-expanded={!collapsedSections.contact} onclick={() => setSectionCollapsed('contact', !collapsedSections.contact)}>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Contact</span>
+              </button>
+            </div>
+            {#if !collapsedSections.contact}
+              <div class="form-grid">
+                <label>FULL NAME<input bind:value={resume.name} oninput={syncResume} placeholder="Your name" /></label>
+                <label>EMAIL<input type="text" inputmode="email" bind:value={resume.email} oninput={syncResume} placeholder="you@example.com" /></label>
+                <label>PHONE<input type="tel" bind:value={resume.phone} oninput={syncResume} placeholder="+1 555 123 4567" /></label>
+                <label>LOCATION<input bind:value={resume.location} oninput={syncResume} placeholder="City, Country" /></label>
+                <label>WEBSITE<input type="text" inputmode="url" bind:value={resume.website} oninput={syncResume} placeholder="yourwebsite.com" /></label>
+                <label>LINKEDIN<input type="text" inputmode="url" bind:value={resume.linkedin} oninput={syncResume} placeholder="linkedin.com/in/you" /></label>
+                <label>GITHUB<input type="text" inputmode="url" bind:value={resume.github} oninput={syncResume} placeholder="github.com/you" /></label>
+              </div>
+            {/if}
           </section>
           <section class="form-section">
             <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'summary')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('summary')} ondragend={() => { draggedSection = null }}>
               <span class="drag-handle" aria-hidden="true">⠿</span>
               <button class="collapse-button" aria-expanded={!collapsedSections.summary} onclick={() => setSectionCollapsed('summary', !collapsedSections.summary)}>
-                <span>Professional summary</span><span aria-hidden="true">{collapsedSections.summary ? '+' : '−'}</span>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Professional summary</span>
               </button>
               <span class="reorder-actions">
                 <button aria-label="Move Professional summary up" onclick={(event) => { event.stopPropagation(); moveSection('summary', -1) }}>↑</button>
@@ -547,32 +573,22 @@
             {/if}
           </section>
           <section class="form-section">
-            <h3>Page layout</h3>
-            <div class="layout-grid">
-              <label>TOP MARGIN <span>{resume.layout.marginTop.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginTop} oninput={syncResume} /></label>
-              <label>BOTTOM MARGIN <span>{resume.layout.marginBottom.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginBottom} oninput={syncResume} /></label>
-              <label>SIDE MARGINS <span>{resume.layout.marginHorizontal.toFixed(2)} in</span><input type="range" min="0.35" max="1.1" step="0.01" bind:value={resume.layout.marginHorizontal} oninput={syncResume} /></label>
-              <label>SPACE AFTER SECTION <span>{resume.layout.sectionGap} pt</span><input type="range" min="0" max="16" step="1" bind:value={resume.layout.sectionGap} oninput={syncResume} /></label>
-              <label>ITEM GAP <span>{resume.layout.itemGap} pt</span><input type="range" min="-5" max="8" step="1" bind:value={resume.layout.itemGap} oninput={syncResume} /></label>
-            </div>
-            <button class="add-button layout-reset" onclick={() => { resume.layout = { ...defaultLayout }; syncResume() }}>Reset layout</button>
-          </section>
-          <section class="form-section">
             <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'experience')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('experience')} ondragend={() => { draggedSection = null }}>
               <span class="drag-handle" aria-hidden="true">⠿</span>
               <button class="collapse-button" aria-expanded={!collapsedSections.experience} onclick={() => setSectionCollapsed('experience', !collapsedSections.experience)}>
-                <span>Experience</span><span aria-hidden="true">{collapsedSections.experience ? '+' : '−'}</span>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Experience</span>
+                <span class="entry-count">{resume.experience.length}</span>
               </button>
               <span class="reorder-actions">
                 <button aria-label="Move Experience up" onclick={(event) => { event.stopPropagation(); moveSection('experience', -1) }}>↑</button>
                 <button aria-label="Move Experience down" onclick={(event) => { event.stopPropagation(); moveSection('experience', 1) }}>↓</button>
               </span>
-              <button class="add-button" onclick={addExperience}>+ Add experience</button>
+              <button class="add-button" onclick={addExperience}>+ Add</button>
             </div>
             {#if !collapsedSections.experience}
             {#each resume.experience as item, index}
               <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'experience', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('experience', index)} ondragend={() => { draggedEntry = null }}>
-                <button class="remove-button" aria-label="Remove experience" onclick={() => removeExperience(index)}>Remove</button>
+                <button class="remove-button" aria-label="Remove experience" onclick={() => removeExperience(index)}>Delete</button>
                 <span class="entry-reorder">
                   <span class="drag-handle" aria-hidden="true">⠿</span>
                   <button aria-label={`Move experience ${index + 1} up`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.experience, (items) => { resume.experience = items }, index, index - 1); syncResume() }}>↑</button>
@@ -596,18 +612,19 @@
             <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'projects')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('projects')} ondragend={() => { draggedSection = null }}>
               <span class="drag-handle" aria-hidden="true">⠿</span>
               <button class="collapse-button" aria-expanded={!collapsedSections.projects} onclick={() => setSectionCollapsed('projects', !collapsedSections.projects)}>
-                <span>Projects</span><span aria-hidden="true">{collapsedSections.projects ? '+' : '−'}</span>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Projects</span>
+                <span class="entry-count">{resume.projects.length}</span>
               </button>
               <span class="reorder-actions">
                 <button aria-label="Move Projects up" onclick={(event) => { event.stopPropagation(); moveSection('projects', -1) }}>↑</button>
                 <button aria-label="Move Projects down" onclick={(event) => { event.stopPropagation(); moveSection('projects', 1) }}>↓</button>
               </span>
-              <button class="add-button" onclick={addProject}>+ Add project</button>
+              <button class="add-button" onclick={addProject}>+ Add</button>
             </div>
             {#if !collapsedSections.projects}
             {#each resume.projects as item, index}
               <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'projects', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('projects', index)} ondragend={() => { draggedEntry = null }}>
-                <button class="remove-button" aria-label="Remove project" onclick={() => removeProject(index)}>Remove</button>
+                <button class="remove-button" aria-label="Remove project" onclick={() => removeProject(index)}>Delete</button>
                 <span class="entry-reorder">
                   <span class="drag-handle" aria-hidden="true">⠿</span>
                   <button aria-label={`Move project ${index + 1} up`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.projects, (items) => { resume.projects = items }, index, index - 1); syncResume() }}>↑</button>
@@ -629,7 +646,7 @@
             <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'skills')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('skills')} ondragend={() => { draggedSection = null }}>
               <span class="drag-handle" aria-hidden="true">⠿</span>
               <button class="collapse-button" aria-expanded={!collapsedSections.skills} onclick={() => setSectionCollapsed('skills', !collapsedSections.skills)}>
-                <span>Skills</span><span aria-hidden="true">{collapsedSections.skills ? '+' : '−'}</span>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Skills</span>
               </button>
               <span class="reorder-actions">
                 <button aria-label="Move Skills up" onclick={(event) => { event.stopPropagation(); moveSection('skills', -1) }}>↑</button>
@@ -644,18 +661,19 @@
             <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'education')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('education')} ondragend={() => { draggedSection = null }}>
               <span class="drag-handle" aria-hidden="true">⠿</span>
               <button class="collapse-button" aria-expanded={!collapsedSections.education} onclick={() => setSectionCollapsed('education', !collapsedSections.education)}>
-                <span>Education</span><span aria-hidden="true">{collapsedSections.education ? '+' : '−'}</span>
+                <span class="accordion-chevron" aria-hidden="true">›</span><span>Education</span>
+                <span class="entry-count">{resume.education.length}</span>
               </button>
               <span class="reorder-actions">
                 <button aria-label="Move Education up" onclick={(event) => { event.stopPropagation(); moveSection('education', -1) }}>↑</button>
                 <button aria-label="Move Education down" onclick={(event) => { event.stopPropagation(); moveSection('education', 1) }}>↓</button>
               </span>
-              <button class="add-button" onclick={addEducation}>+ Add education</button>
+              <button class="add-button" onclick={addEducation}>+ Add</button>
             </div>
             {#if !collapsedSections.education}
             {#each resume.education as item, index}
               <div class="entry-card compact-entry">
-                <button class="remove-button" aria-label="Remove education" onclick={() => removeEducation(index)}>Remove</button>
+                <button class="remove-button" aria-label="Remove education" onclick={() => removeEducation(index)}>Delete</button>
                 <div class="form-grid">
                   <label>SCHOOL<input bind:value={item.school} oninput={syncResume} placeholder="University or institution" /></label>
                   <label>DEGREE<input bind:value={item.degree} oninput={syncResume} placeholder="Degree, field of study" /></label>
