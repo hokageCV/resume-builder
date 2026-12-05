@@ -138,9 +138,8 @@ func (a *App) GetSettings() (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
-	if settings.Provider == "codex" {
-		settings.CodexLoggedIn = codexLoginStatus() == nil
-	} else {
+	settings.CodexLoggedIn = codexLoginStatus() == nil
+	if settings.Provider != "codex" {
 		_, err = keyring.Get(keyringService, keyringUsername)
 		settings.APIKeyConfigured = err == nil
 	}
