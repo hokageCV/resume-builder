@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte'
   import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
-  import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, resumeToLatex, type ResumeData } from './resume'
+  import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, defaultSectionOrder, normalizeSectionOrder, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
 
   let resume: ResumeData = $state(blankResume())
   const savedResume = typeof localStorage === 'undefined' ? null : localStorage.getItem('resume-tailor-manual-resume')
@@ -13,6 +13,7 @@
         ...blankResume(),
         ...parsed,
         layout: { ...defaultLayout, ...parsed.layout },
+        sectionOrder: normalizeSectionOrder(parsed.sectionOrder),
         experience: Array.isArray(parsed.experience)
           ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => {
               const experience = { ...blankExperience(), ...item }
@@ -91,10 +92,97 @@
   let clearAPIKey = $state(false)
   let settingsMessage = $state('')
   let settingsError = $state('')
+  const defaultCollapsedSections: Record<ResumeSection, boolean> = {
+    summary: false,
+    experience: false,
+    projects: false,
+    skills: false,
+    education: false,
+  }
+  let collapsedSections = $state<Record<ResumeSection, boolean>>({ ...defaultCollapsedSections })
+  let draggedSection = $state<ResumeSection | null>(null)
+  let draggedEntry = $state<{ section: 'experience' | 'projects'; index: number } | null>(null)
+  const collapsedStorageKey = 'resume-tailor-collapsed-sections'
+  try {
+    const savedCollapsed = JSON.parse(localStorage.getItem(collapsedStorageKey) || '{}')
+    collapsedSections = { ...defaultCollapsedSections, ...savedCollapsed }
+  } catch {
+    // Ignore invalid collapse state.
+  }
 
   function syncResume(): void {
     tex = resumeToLatex(resume)
     if (typeof localStorage !== 'undefined') localStorage.setItem('resume-tailor-manual-resume', JSON.stringify(resume))
+  }
+
+  function moveSection(section: ResumeSection, offset: number): void {
+    const order = [...resume.sectionOrder]
+    const index = order.indexOf(section)
+    const target = index + offset
+    if (target < 0 || target >= order.length) return
+    ;[order[index], order[target]] = [order[target], order[index]]
+    resume.sectionOrder = order
+    syncResume()
+  }
+
+  function setSectionCollapsed(section: ResumeSection, collapsed: boolean): void {
+    collapsedSections[section] = collapsed
+    localStorage.setItem(collapsedStorageKey, JSON.stringify(collapsedSections))
+  }
+
+  function startSectionDrag(event: DragEvent, section: ResumeSection): void {
+    if (!(event.target instanceof Element) || !event.target.closest('.drag-handle')) {
+      event.preventDefault()
+      return
+    }
+    draggedSection = section
+    event.dataTransfer?.setData('text/plain', section)
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+  }
+
+  function startEntryDrag(event: DragEvent, section: 'experience' | 'projects', index: number): void {
+    if (!(event.target instanceof Element) || !event.target.closest('.drag-handle')) {
+      event.preventDefault()
+      return
+    }
+    draggedEntry = { section, index }
+    event.dataTransfer?.setData('text/plain', `${section}:${index}`)
+    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move'
+  }
+
+  function moveEntry<T>(itemsToMove: T[], assign: (items: T[]) => void, from: number, to: number): void {
+    const items = [...itemsToMove]
+    if (to < 0 || to >= items.length || from === to) return
+    const [item] = items.splice(from, 1)
+    items.splice(to, 0, item)
+    assign(items)
+    syncResume()
+  }
+
+  function dropSection(target: ResumeSection): void {
+    if (!draggedSection || draggedSection === target) return
+    const order = [...resume.sectionOrder]
+    const from = order.indexOf(draggedSection)
+    const to = order.indexOf(target)
+    order.splice(from, 1)
+    order.splice(to, 0, draggedSection)
+    resume.sectionOrder = order
+    draggedSection = null
+    syncResume()
+  }
+
+  function dropEntry(section: 'experience' | 'projects', target: number): void {
+    if (!draggedEntry || draggedEntry.section !== section) {
+      draggedEntry = null
+      return
+    }
+    if (section === 'experience') {
+      moveEntry(resume.experience, (items) => { resume.experience = items }, draggedEntry.index, target)
+    } else {
+      moveEntry(resume.projects, (items) => { resume.projects = items }, draggedEntry.index, target)
+    }
+    syncResume()
+    draggedEntry = null
   }
 
   function addExperience(): void {
@@ -444,8 +532,19 @@
             </div>
           </section>
           <section class="form-section">
-            <h3>Professional summary</h3>
-            <label class="field-label">SUMMARY<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+            <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'summary')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('summary')} ondragend={() => { draggedSection = null }}>
+              <span class="drag-handle" aria-hidden="true">⠿</span>
+              <button class="collapse-button" aria-expanded={!collapsedSections.summary} onclick={() => setSectionCollapsed('summary', !collapsedSections.summary)}>
+                <span>Professional summary</span><span aria-hidden="true">{collapsedSections.summary ? '+' : '−'}</span>
+              </button>
+              <span class="reorder-actions">
+                <button aria-label="Move Professional summary up" onclick={(event) => { event.stopPropagation(); moveSection('summary', -1) }}>↑</button>
+                <button aria-label="Move Professional summary down" onclick={(event) => { event.stopPropagation(); moveSection('summary', 1) }}>↓</button>
+              </span>
+            </div>
+            {#if !collapsedSections.summary}
+              <label class="field-label">SUMMARY<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+            {/if}
           </section>
           <section class="form-section">
             <h3>Page layout</h3>
@@ -459,10 +558,26 @@
             <button class="add-button layout-reset" onclick={() => { resume.layout = { ...defaultLayout }; syncResume() }}>Reset layout</button>
           </section>
           <section class="form-section">
-            <div class="section-title"><h3>Experience</h3><button class="add-button" onclick={addExperience}>+ Add experience</button></div>
+            <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'experience')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('experience')} ondragend={() => { draggedSection = null }}>
+              <span class="drag-handle" aria-hidden="true">⠿</span>
+              <button class="collapse-button" aria-expanded={!collapsedSections.experience} onclick={() => setSectionCollapsed('experience', !collapsedSections.experience)}>
+                <span>Experience</span><span aria-hidden="true">{collapsedSections.experience ? '+' : '−'}</span>
+              </button>
+              <span class="reorder-actions">
+                <button aria-label="Move Experience up" onclick={(event) => { event.stopPropagation(); moveSection('experience', -1) }}>↑</button>
+                <button aria-label="Move Experience down" onclick={(event) => { event.stopPropagation(); moveSection('experience', 1) }}>↓</button>
+              </span>
+              <button class="add-button" onclick={addExperience}>+ Add experience</button>
+            </div>
+            {#if !collapsedSections.experience}
             {#each resume.experience as item, index}
-              <div class="entry-card">
+              <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'experience', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('experience', index)} ondragend={() => { draggedEntry = null }}>
                 <button class="remove-button" aria-label="Remove experience" onclick={() => removeExperience(index)}>Remove</button>
+                <span class="entry-reorder">
+                  <span class="drag-handle" aria-hidden="true">⠿</span>
+                  <button aria-label={`Move experience ${index + 1} up`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.experience, (items) => { resume.experience = items }, index, index - 1); syncResume() }}>↑</button>
+                  <button aria-label={`Move experience ${index + 1} down`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.experience, (items) => { resume.experience = items }, index, index + 1); syncResume() }}>↓</button>
+                </span>
                 <div class="form-grid">
                   <label>JOB TITLE<input bind:value={item.title} oninput={syncResume} placeholder="Software Engineer" /></label>
                   <label>COMPANY<input bind:value={item.company} oninput={syncResume} placeholder="Company name" /></label>
@@ -475,12 +590,29 @@
                 </label>
               </div>
             {/each}
+            {/if}
           </section>
           <section class="form-section">
-            <div class="section-title"><h3>Projects</h3><button class="add-button" onclick={addProject}>+ Add project</button></div>
+            <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'projects')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('projects')} ondragend={() => { draggedSection = null }}>
+              <span class="drag-handle" aria-hidden="true">⠿</span>
+              <button class="collapse-button" aria-expanded={!collapsedSections.projects} onclick={() => setSectionCollapsed('projects', !collapsedSections.projects)}>
+                <span>Projects</span><span aria-hidden="true">{collapsedSections.projects ? '+' : '−'}</span>
+              </button>
+              <span class="reorder-actions">
+                <button aria-label="Move Projects up" onclick={(event) => { event.stopPropagation(); moveSection('projects', -1) }}>↑</button>
+                <button aria-label="Move Projects down" onclick={(event) => { event.stopPropagation(); moveSection('projects', 1) }}>↓</button>
+              </span>
+              <button class="add-button" onclick={addProject}>+ Add project</button>
+            </div>
+            {#if !collapsedSections.projects}
             {#each resume.projects as item, index}
-              <div class="entry-card">
+              <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'projects', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('projects', index)} ondragend={() => { draggedEntry = null }}>
                 <button class="remove-button" aria-label="Remove project" onclick={() => removeProject(index)}>Remove</button>
+                <span class="entry-reorder">
+                  <span class="drag-handle" aria-hidden="true">⠿</span>
+                  <button aria-label={`Move project ${index + 1} up`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.projects, (items) => { resume.projects = items }, index, index - 1); syncResume() }}>↑</button>
+                  <button aria-label={`Move project ${index + 1} down`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.projects, (items) => { resume.projects = items }, index, index + 1); syncResume() }}>↓</button>
+                </span>
                 <div class="form-grid">
                   <label>PROJECT NAME<input bind:value={item.name} oninput={syncResume} placeholder="Project name" /></label>
                   <label>URL<input type="text" inputmode="url" bind:value={item.url} oninput={syncResume} placeholder="github.com/you/project" /></label>
@@ -491,13 +623,36 @@
                 </label>
               </div>
             {/each}
+            {/if}
           </section>
           <section class="form-section">
-            <h3>Skills</h3>
-            <label class="field-label">SKILLS<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
+            <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'skills')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('skills')} ondragend={() => { draggedSection = null }}>
+              <span class="drag-handle" aria-hidden="true">⠿</span>
+              <button class="collapse-button" aria-expanded={!collapsedSections.skills} onclick={() => setSectionCollapsed('skills', !collapsedSections.skills)}>
+                <span>Skills</span><span aria-hidden="true">{collapsedSections.skills ? '+' : '−'}</span>
+              </button>
+              <span class="reorder-actions">
+                <button aria-label="Move Skills up" onclick={(event) => { event.stopPropagation(); moveSection('skills', -1) }}>↑</button>
+                <button aria-label="Move Skills down" onclick={(event) => { event.stopPropagation(); moveSection('skills', 1) }}>↓</button>
+              </span>
+            </div>
+            {#if !collapsedSections.skills}
+              <label class="field-label">SKILLS<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
+            {/if}
           </section>
           <section class="form-section">
-            <div class="section-title"><h3>Education</h3><button class="add-button" onclick={addEducation}>+ Add education</button></div>
+            <div class="reorder-section" role="listitem" draggable="true" ondragstart={(event) => startSectionDrag(event, 'education')} ondragover={(event) => event.preventDefault()} ondrop={() => dropSection('education')} ondragend={() => { draggedSection = null }}>
+              <span class="drag-handle" aria-hidden="true">⠿</span>
+              <button class="collapse-button" aria-expanded={!collapsedSections.education} onclick={() => setSectionCollapsed('education', !collapsedSections.education)}>
+                <span>Education</span><span aria-hidden="true">{collapsedSections.education ? '+' : '−'}</span>
+              </button>
+              <span class="reorder-actions">
+                <button aria-label="Move Education up" onclick={(event) => { event.stopPropagation(); moveSection('education', -1) }}>↑</button>
+                <button aria-label="Move Education down" onclick={(event) => { event.stopPropagation(); moveSection('education', 1) }}>↓</button>
+              </span>
+              <button class="add-button" onclick={addEducation}>+ Add education</button>
+            </div>
+            {#if !collapsedSections.education}
             {#each resume.education as item, index}
               <div class="entry-card compact-entry">
                 <button class="remove-button" aria-label="Remove education" onclick={() => removeEducation(index)}>Remove</button>
@@ -509,6 +664,7 @@
                 </div>
               </div>
             {/each}
+            {/if}
           </section>
         </div>
       {/if}

@@ -29,6 +29,7 @@ export type ResumeData = {
     sectionGap: number
     itemGap: number
   }
+  sectionOrder: ResumeSection[]
   name: string
   email: string
   phone: string
@@ -42,6 +43,8 @@ export type ResumeData = {
   skills: string
   education: Education[]
 }
+
+export type ResumeSection = 'summary' | 'experience' | 'projects' | 'skills' | 'education'
 
 export function escapeLatex(text: string): string {
   return text.replace(/[&%$#_{}~^\\]/g, (char) => {
@@ -136,7 +139,14 @@ ${rightHeader}
     sections.push(String.raw`\section{{\textcolor{mainHeading}{${title}}}}` + '\n' + content.join('\n'))
   }
 
-  if (data.summary.trim()) addSection('Summary', [String.raw`\begin{itemize}[leftmargin=0.15in, label={}]`, String.raw`\item ${line(data.summary)}`, String.raw`\end{itemize}`])
+  const renderedSections: Partial<Record<ResumeSection, { title: string; content: string[] }>> = {}
+
+  if (data.summary.trim()) {
+    renderedSections.summary = {
+      title: 'Summary',
+      content: [String.raw`\begin{itemize}[leftmargin=0.15in, label={}]`, String.raw`\item ${line(data.summary)}`, String.raw`\end{itemize}`],
+    }
+  }
 
   const experience = data.experience.filter((item) => item.company || item.title || item.dates || item.bullets.some((bullet) => bullet.trim()))
   if (experience.length) {
@@ -158,7 +168,7 @@ ${rightHeader}
       previousCompany = item.company || previousCompany
     }
     items.push(String.raw`\resumeSubHeadingListEnd`)
-    addSection('Experience', items)
+    renderedSections.experience = { title: 'Experience', content: items }
   }
 
   const projectItems = data.projects
@@ -176,15 +186,23 @@ ${rightHeader}
         String.raw`\resumeItemListEnd`,
       ]
     })
-  if (projectItems.length) addSection('Projects', [String.raw`\resumeSubHeadingListStart`, ...projectItems, String.raw`\resumeSubHeadingListEnd`])
+  if (projectItems.length) {
+    renderedSections.projects = {
+      title: 'Projects',
+      content: [String.raw`\resumeSubHeadingListStart`, ...projectItems, String.raw`\resumeSubHeadingListEnd`],
+    }
+  }
 
   if (data.skills.trim()) {
     const skills = data.skills.split('\n').map((skillLine) => line(skillLine)).filter(Boolean)
-    addSection('Technical Skills', [
-      String.raw`\begin{itemize}[leftmargin=0.15in, label={}]`,
-      String.raw`\small\item{${skills.map((skill) => skill.replace(/^([^:]+):/, String.raw`\textbf{$1}:`)).join(String.raw`\\`)}}`,
-      String.raw`\end{itemize}`,
-    ])
+    renderedSections.skills = {
+      title: 'Technical Skills',
+      content: [
+        String.raw`\begin{itemize}[leftmargin=0.15in, label={}]`,
+        String.raw`\small\item{${skills.map((skill) => skill.replace(/^([^:]+):/, String.raw`\textbf{$1}:`)).join(String.raw`\\`)}}`,
+        String.raw`\end{itemize}`,
+      ],
+    }
   }
 
   const educationItems = data.education
@@ -192,7 +210,18 @@ ${rightHeader}
     .flatMap((item) => [
       String.raw`\resumeSubheading{${line(item.school)}}{${line(item.location)}}{${line(item.degree)}}{${String.raw`\normalfont ${line(item.dates)}`}}`,
     ])
-  if (educationItems.length) addSection('Education', [String.raw`\resumeSubHeadingListStart`, ...educationItems, String.raw`\resumeSubHeadingListEnd`])
+  if (educationItems.length) {
+    renderedSections.education = {
+      title: 'Education',
+      content: [String.raw`\resumeSubHeadingListStart`, ...educationItems, String.raw`\resumeSubHeadingListEnd`],
+    }
+  }
+
+  const sectionOrder = normalizeSectionOrder(data.sectionOrder)
+  for (const section of sectionOrder) {
+    const rendered = renderedSections[section]
+    if (rendered) addSection(rendered.title, rendered.content)
+  }
 
   sections.push(String.raw`\end{document}`)
   return sections.join('\n\n')
@@ -229,6 +258,7 @@ export function blankEducation(): Education {
 export function blankResume(): ResumeData {
   return {
     layout: { ...defaultLayout },
+    sectionOrder: [...defaultSectionOrder],
     name: '',
     email: '',
     phone: '',
@@ -250,4 +280,24 @@ export const defaultLayout = {
   marginHorizontal: 0.5,
   sectionGap: 6,
   itemGap: -2,
+}
+
+export const defaultSectionOrder: ResumeSection[] = ['summary', 'experience', 'projects', 'skills', 'education']
+
+export function normalizeSectionOrder(order: unknown): ResumeSection[] {
+  const valid = new Set<ResumeSection>(defaultSectionOrder)
+  const seen = new Set<ResumeSection>()
+  const normalized: ResumeSection[] = []
+  if (Array.isArray(order)) {
+    for (const section of order) {
+      if (typeof section === 'string' && valid.has(section as ResumeSection) && !seen.has(section as ResumeSection)) {
+        seen.add(section as ResumeSection)
+        normalized.push(section as ResumeSection)
+      }
+    }
+  }
+  for (const section of defaultSectionOrder) {
+    if (!seen.has(section)) normalized.push(section)
+  }
+  return normalized
 }
