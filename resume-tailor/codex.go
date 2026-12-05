@@ -25,7 +25,7 @@ var codexEditsSchema = []byte(`{
         "required": ["id", "text"],
         "additionalProperties": false
       }
-    },
+    }
   },
   "required": ["edits"],
   "additionalProperties": false
@@ -44,6 +44,24 @@ func codexLoginStatus() error {
 }
 
 func runCodexEdits(ctx context.Context, model, instructions string, input []byte) (string, error) {
+	response, err := runCodexStructured(ctx, model, instructions, input, codexEditsSchema)
+	if err != nil {
+		return "", err
+	}
+	var result struct {
+		Edits []UnitEdit `json:"edits"`
+	}
+	if err := json.Unmarshal([]byte(response), &result); err != nil || result.Edits == nil {
+		return "", fmt.Errorf("Codex returned an invalid edits object")
+	}
+	encoded, err := json.Marshal(result.Edits)
+	if err != nil {
+		return "", fmt.Errorf("encode Codex edits: %w", err)
+	}
+	return string(encoded), nil
+}
+
+func runCodexStructured(ctx context.Context, model, instructions string, input, schema []byte) (string, error) {
 	path, err := exec.LookPath("codex")
 	if err != nil {
 		return "", fmt.Errorf("Codex CLI is not installed or not on PATH")
@@ -57,12 +75,12 @@ func runCodexEdits(ctx context.Context, model, instructions string, input []byte
 	}
 	defer os.RemoveAll(tempDir)
 
-	schemaPath := filepath.Join(tempDir, "edits.schema.json")
-	if err := os.WriteFile(schemaPath, codexEditsSchema, 0o600); err != nil {
+	schemaPath := filepath.Join(tempDir, "response.schema.json")
+	if err := os.WriteFile(schemaPath, schema, 0o600); err != nil {
 		return "", fmt.Errorf("write Codex response schema: %w", err)
 	}
-	responsePath := filepath.Join(tempDir, "edits.json")
-	prompt := instructions + "\n\nReturn only edits for these supplied units. Input JSON:\n" + string(input)
+	responsePath := filepath.Join(tempDir, "response.json")
+	prompt := instructions + "\n\nInput JSON:\n" + string(input)
 
 	args := []string{
 		"exec", "--ephemeral", "--sandbox", "read-only", "--skip-git-repo-check",
@@ -96,15 +114,8 @@ func runCodexEdits(ctx context.Context, model, instructions string, input []byte
 	if err != nil {
 		return "", fmt.Errorf("read Codex response: %w", err)
 	}
-	var result struct {
-		Edits []UnitEdit `json:"edits"`
+	if !json.Valid(response) {
+		return "", fmt.Errorf("Codex returned invalid JSON")
 	}
-	if err := json.Unmarshal(response, &result); err != nil || result.Edits == nil {
-		return "", fmt.Errorf("Codex returned an invalid edits object")
-	}
-	encoded, err := json.Marshal(result.Edits)
-	if err != nil {
-		return "", fmt.Errorf("encode Codex edits: %w", err)
-	}
-	return string(encoded), nil
+	return string(response), nil
 }

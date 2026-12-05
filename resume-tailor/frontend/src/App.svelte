@@ -1,6 +1,6 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
+  import { ApplySelectedEdits, Compile, ExportSource, GetSettings, MatchJobDescription, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
   import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, defaultSectionOrder, normalizeSectionOrder, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
 
@@ -112,6 +112,15 @@
   let clearAPIKey = $state(false)
   let settingsMessage = $state('')
   let settingsError = $state('')
+  let activeView = $state<'editor' | 'matcher'>('editor')
+  let matcherVariantId = $state(initialActiveVariantId)
+  let matcherJobDescription = $state('')
+  let matcherLoading = $state(false)
+  let matcherError = $state('')
+  let matcherReview = $state<main.JDMatchResult | null>(null)
+  let matcherCompanyName = $state('')
+  let acceptedSuggestions = $state<Set<string>>(new Set())
+  let matcherSuccess = $state('')
   type CollapsibleSection = ResumeSection | 'layout' | 'contact'
   const defaultCollapsedSections: Record<CollapsibleSection, boolean> = {
     layout: false,
@@ -232,6 +241,103 @@
         ? data.education.map((item) => ({ ...blankEducation(), ...item }))
         : defaults.education,
     }
+  }
+
+  function resumeMatchUnits(data: ResumeData): main.EditableUnit[] {
+    const units: main.EditableUnit[] = []
+    if (data.summary.trim()) units.push({ id: 'summary', text: data.summary })
+    if (data.skills.trim()) units.push({ id: 'skills', text: data.skills })
+    data.experience.forEach((item, experienceIndex) => {
+      item.bullets.forEach((text, bulletIndex) => {
+        if (text.trim()) units.push({ id: `experience.${experienceIndex}.bullets.${bulletIndex}`, text })
+      })
+    })
+    data.projects.forEach((item, projectIndex) => {
+      item.description.forEach((text, descriptionIndex) => {
+        if (text.trim()) units.push({ id: `projects.${projectIndex}.description.${descriptionIndex}`, text })
+      })
+    })
+    return units
+  }
+
+  function runMatch(): void {
+    if (matcherLoading || !matcherJobDescription.trim()) return
+    const selected = variants.find((variant) => variant.id === matcherVariantId)
+    if (!selected) return
+    matcherLoading = true
+    matcherError = ''
+    matcherSuccess = ''
+    matcherReview = null
+    acceptedSuggestions = new Set()
+    void MatchJobDescription(matcherJobDescription, resumeMatchUnits(selected.data)).then((result) => {
+      if (result.error) {
+        matcherError = result.error
+        return
+      }
+      matcherReview = result
+      matcherCompanyName = result.companyName
+      acceptedSuggestions = new Set(result.suggestions.map((suggestion) => suggestion.id))
+    }).catch((cause) => {
+      matcherError = cause instanceof Error ? cause.message : String(cause)
+    }).finally(() => {
+      matcherLoading = false
+    })
+  }
+
+  function toggleSuggestion(id: string): void {
+    const next = new Set(acceptedSuggestions)
+    if (next.has(id)) next.delete(id)
+    else next.add(id)
+    acceptedSuggestions = next
+  }
+
+  function createMatchVariant(): void {
+    if (!matcherReview || !matcherCompanyName.trim() || acceptedSuggestions.size === 0) return
+    const parent = variants.find((variant) => variant.id === matcherVariantId)
+    if (!parent) return
+    const data = loadResumeData(JSON.parse(JSON.stringify(parent.data)))
+    const suggestions = matcherReview.suggestions.filter((suggestion) => acceptedSuggestions.has(suggestion.id))
+    for (const suggestion of suggestions) {
+      const current = resumeMatchUnits(data).find((unit) => unit.id === suggestion.id)
+      if (!current || current.text !== suggestion.originalText) {
+        matcherError = 'The selected resume changed after this review. Run the match again before applying suggestions.'
+        return
+      }
+      const path = suggestion.id.split('.')
+      if (path[0] === 'summary') data.summary = suggestion.text
+      else if (path[0] === 'skills') data.skills = suggestion.text
+      else if (path[0] === 'experience') {
+        const item = data.experience[Number(path[1])]
+        if (item) item.bullets[Number(path[3])] = suggestion.text
+      } else if (path[0] === 'projects') {
+        const item = data.projects[Number(path[1])]
+        if (item) item.description[Number(path[3])] = suggestion.text
+      }
+    }
+    const variant: ResumeVariant = {
+      id: crypto.randomUUID(),
+      name: matcherCompanyName.trim(),
+      parentId: parent.id,
+      updatedAt: new Date().toISOString(),
+      data,
+    }
+    variants = [...variants, variant]
+    activeVariantId = variant.id
+    resume = data
+    localStorage.setItem(variantsStorageKey, JSON.stringify(variants))
+    localStorage.setItem(activeVariantStorageKey, variant.id)
+    syncResume()
+    proposedEdits = []
+    acceptedEditIDs = new Set()
+    error = ''
+    warning = ''
+    compileLog = ''
+    pageCount = 0
+    pdfBase64 = ''
+    if (pdfUrl) URL.revokeObjectURL(pdfUrl)
+    pdfUrl = ''
+    matcherSuccess = `Created “${variant.name}” from ${parent.name}.`
+    activeView = 'editor'
   }
 
   function moveSection(section: ResumeSection, offset: number): void {
@@ -565,6 +671,10 @@
       <span class="mark">R</span>
       <span>resume<span class="wordmark-light">/</span>tailor</span>
     </a>
+    <nav class="primary-nav" aria-label="Main navigation">
+      <button class:nav-active={activeView === 'editor'} onclick={() => activeView = 'editor'}>Resume editor</button>
+      <button class:nav-active={activeView === 'matcher'} onclick={() => { activeView = 'matcher'; matcherSuccess = '' }}>JD Matcher</button>
+    </nav>
     <div class="topbar-actions">
       <button class="settings-toggle" onclick={() => { settingsOpen = !settingsOpen; settingsMessage = ''; settingsError = '' }}>Settings</button>
       <div class="local-status"><span></span> LOCAL WORKSPACE</div>
@@ -614,6 +724,105 @@
     </dialog>
   {/if}
 
+  {#if activeView === 'matcher'}
+    <section class="matcher-view" aria-labelledby="matcher-title">
+      <div class="matcher-intro">
+        <span class="step">ROLE ALIGNMENT / 01</span>
+        <h1 id="matcher-title">JD <em>Matcher</em></h1>
+        <p>Compare a saved resume with a role. Review every suggested change before creating a tailored variant.</p>
+      </div>
+      <div class="matcher-grid">
+        <div class="matcher-input panel-card">
+          <label for="matcher-variant">RESUME VARIANT</label>
+          <select id="matcher-variant" class="variant-select" value={matcherVariantId} onchange={(event) => {
+            matcherVariantId = event.currentTarget.value
+            matcherReview = null
+            acceptedSuggestions = new Set()
+            matcherError = ''
+          }}>
+            {#each variants as variant}
+              <option value={variant.id}>{variant.name}</option>
+            {/each}
+          </select>
+          <label for="matcher-jd">JOB DESCRIPTION</label>
+          <textarea id="matcher-jd" class="jd-input" bind:value={matcherJobDescription} oninput={() => {
+            matcherReview = null
+            acceptedSuggestions = new Set()
+            matcherError = ''
+          }} placeholder="Paste the full job description, including responsibilities and requirements."></textarea>
+          <p class="privacy-note">Only the job description and resume summary, skills, achievements, and project details are sent to your configured model.</p>
+          <button class="compile-button matcher-submit" onclick={runMatch} disabled={matcherLoading || !matcherJobDescription.trim()}>
+            {#if matcherLoading}<span class="spinner"></span> Reviewing role{:else}Review match <span aria-hidden="true">↗</span>{/if}
+          </button>
+          {#if matcherError}<p class="matcher-error" role="alert">{matcherError}</p>{/if}
+          {#if matcherSuccess}<p class="matcher-success" role="status">{matcherSuccess}</p>{/if}
+        </div>
+        {#if matcherReview}
+          <div class="match-results">
+            <section class="match-overview panel-card">
+              <div class="match-score" aria-label={`Fit score ${matcherReview.score} out of 100`}>
+                <strong>{matcherReview.score}</strong><span>FIT</span>
+              </div>
+              <div class="match-overview-copy">
+                <span class="step">{matcherReview.companyName || 'ROLE REVIEW'}{matcherReview.role ? ` / ${matcherReview.role}` : ''}</span>
+                <h2>Match assessment</h2>
+                <p>{matcherReview.summary}</p>
+              </div>
+            </section>
+            <div class="match-signals">
+              <section class="panel-card signal-card">
+                <h3><span class="signal-mark positive">+</span> Evidence that aligns</h3>
+                {#if matcherReview.strengths.length}
+                  <ul>{#each matcherReview.strengths as strength}<li>{strength}</li>{/each}</ul>
+                {:else}<p class="signal-empty">No strong overlaps identified.</p>{/if}
+              </section>
+              <section class="panel-card signal-card">
+                <h3><span class="signal-mark caution">–</span> Gaps to consider</h3>
+                {#if matcherReview.gaps.length}
+                  <ul>{#each matcherReview.gaps as gap}<li>{gap}</li>{/each}</ul>
+                {:else}<p class="signal-empty">No major gaps identified.</p>{/if}
+              </section>
+            </div>
+            <section class="panel-card suggestions-panel">
+              <div class="suggestions-heading">
+                <div><span class="step">OPTIONAL CHANGES</span><h2>Suggested resume edits</h2></div>
+                {#if matcherReview.suggestions.length}<span class="suggestion-count">{acceptedSuggestions.size} / {matcherReview.suggestions.length} selected</span>{/if}
+              </div>
+              {#if matcherReview.suggestions.length}
+                <div class="suggestion-list">
+                  {#each matcherReview.suggestions as suggestion}
+                    <label class="suggestion-card">
+                      <input type="checkbox" checked={acceptedSuggestions.has(suggestion.id)} onchange={() => toggleSuggestion(suggestion.id)} />
+                      <span class="suggestion-content">
+                        <strong>{suggestion.title}</strong>
+                        <span class="suggestion-rationale">{suggestion.rationale}</span>
+                        <span class="suggestion-diff"><del>{suggestion.originalText}</del><span>{suggestion.text}</span></span>
+                      </span>
+                    </label>
+                  {/each}
+                </div>
+                <div class="create-match-row">
+                  <label for="match-company-name">NEW VARIANT NAME</label>
+                  <input id="match-company-name" bind:value={matcherCompanyName} placeholder="Company name" maxlength="60" />
+                  <button class="compile-button" onclick={createMatchVariant} disabled={acceptedSuggestions.size === 0 || !matcherCompanyName.trim()}>Create variant <span aria-hidden="true">↗</span></button>
+                </div>
+              {:else}
+                <p class="no-suggestions">No resume edits recommended. The match review is complete; your source variant is unchanged.</p>
+              {/if}
+            </section>
+          </div>
+        {:else}
+          <aside class="matcher-empty panel-card">
+            <span class="empty-index">A / B</span>
+            <h2>Fit is more than keywords.</h2>
+            <p>The review weighs relevant experience, evidence, and missing requirements. Suggested rewrites stay grounded in the selected resume.</p>
+            <span class="empty-rule"></span>
+            <span class="step">YOUR RESUME STAYS UNCHANGED UNTIL YOU ACCEPT EDITS</span>
+          </aside>
+        {/if}
+      </div>
+    </section>
+  {:else}
   <section class="workspace" aria-label="Resume editor and preview">
     <div class="editor-panel">
       <div class="panel-heading">
@@ -858,5 +1067,6 @@
       {/if}
     </div>
   </section>
+  {/if}
 
 </main>

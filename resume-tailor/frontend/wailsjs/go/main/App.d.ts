@@ -10,6 +10,8 @@ export function ExportSource(arg1:string):Promise<string>;
 
 export function GetSettings():Promise<main.Settings>;
 
+export function MatchJobDescription(arg1:string,arg2:Array<main.EditableUnit>):Promise<main.JDMatchResult>;
+
 export function RepairCompile(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;
 
 export function SaveDraft(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;

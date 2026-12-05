@@ -18,6 +18,10 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
+export function MatchJobDescription(arg1, arg2) {
+  return window['go']['main']['App']['MatchJobDescription'](arg1, arg2);
+}
+
 export function RepairCompile(arg1, arg2, arg3) {
   return window['go']['main']['App']['RepairCompile'](arg1, arg2, arg3);
 }
