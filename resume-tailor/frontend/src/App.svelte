@@ -143,6 +143,21 @@
     localStorage.setItem(variantsStorageKey, JSON.stringify(variants))
   }
 
+  function autoSize(node: HTMLTextAreaElement, _value: string) {
+    const resize = () => {
+      node.style.height = 'auto'
+      node.style.height = `${node.scrollHeight + 2}px`
+    }
+    resize()
+    node.addEventListener('input', resize)
+    return {
+      update: resize,
+      destroy() {
+        node.removeEventListener('input', resize)
+      },
+    }
+  }
+
   function switchVariant(id: string): void {
     if (id === activeVariantId) return
     const selected = variants.find((variant) => variant.id === id)
@@ -686,7 +701,7 @@
               </span>
             </div>
             {#if !collapsedSections.summary}
-              <label class="field-label">Summary<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+              <label class="field-label">Summary<textarea class="form-textarea" use:autoSize={resume.summary} bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
             {/if}
           </section>
           <section class="form-section">
@@ -719,7 +734,7 @@
                   <label class="wide-field">Dates<input bind:value={item.dates} oninput={syncResume} placeholder="Jan 2024 – Present" /></label>
                 </div>
                 <label class="field-label">Achievements <span class="field-hint">One bullet per line</span>
-                  <textarea class="form-textarea" value={item.bullets.join('\n')} oninput={(event) => updateExperienceBullet(index, event.currentTarget.value)} placeholder="Describe an impact or accomplishment."></textarea>
+                  <textarea class="form-textarea" use:autoSize={item.bullets.join('\n')} value={item.bullets.join('\n')} oninput={(event) => updateExperienceBullet(index, event.currentTarget.value)} placeholder="Describe an impact or accomplishment."></textarea>
                 </label>
               </div>
             {/each}
@@ -753,7 +768,7 @@
                   <label>Live URL<input type="text" inputmode="url" bind:value={item.liveURL} oninput={syncResume} placeholder="project.example.com" /></label>
                 </div>
                 <label class="field-label">Details <span class="field-hint">One bullet per line</span>
-                  <textarea class="form-textarea" value={item.description.join('\n')} oninput={(event) => updateProjectDescription(index, event.currentTarget.value)} placeholder="What did you build?"></textarea>
+                  <textarea class="form-textarea" use:autoSize={item.description.join('\n')} value={item.description.join('\n')} oninput={(event) => updateProjectDescription(index, event.currentTarget.value)} placeholder="What did you build?"></textarea>
                 </label>
               </div>
             {/each}
@@ -771,7 +786,7 @@
               </span>
             </div>
             {#if !collapsedSections.skills}
-              <label class="field-label">Skills<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
+              <label class="field-label">Skills<textarea class="form-textarea" use:autoSize={resume.skills} bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
             {/if}
           </section>
           <section class="form-section">
@@ -809,7 +824,6 @@
           {#if compiling}<span class="spinner"></span> Creating PDF{:else}Create PDF <span aria-hidden="true">↗</span>{/if}
         </button>
       </div>
-      <p class="local-save-note">Your form is saved locally in this browser. Download PDF saves the compiled file to Downloads.</p>
     </div>
 
     <div class="preview-panel">
@@ -854,7 +868,6 @@
   </section>
 
   <footer class="bottomline">
-    <span>BUILT FOR THE WORK THAT COMES NEXT</span>
     <span>TECTONIC · LOCAL PDF COMPILATION</span>
   </footer>
 </main>

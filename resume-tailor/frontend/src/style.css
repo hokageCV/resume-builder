@@ -296,7 +296,7 @@ kbd { min-width: 20px; padding: 3px 5px; border: 1px solid var(--accent-strong);
 .form-grid input:focus, .form-textarea:focus { border-color: var(--teal); background: #14242e; box-shadow: 0 0 0 2px rgb(114 183 192 / 12%); }
 .form-grid input::placeholder, .form-textarea::placeholder, #tex-source::placeholder, .variant-form input::placeholder { color: var(--placeholder); opacity: 1; }
 .wide-field { grid-column: 1 / -1; }
-.form-textarea { display: block; width: 100%; min-height: 72px; height: 88px; margin-top: 7px; padding: 11px; border: 1px solid var(--line); border-radius: 5px; outline: 0; resize: vertical; background: #0e1920; color: var(--text); font: 12px/1.6 'Nunito', sans-serif; letter-spacing: normal; transition: border-color .15s, background .15s, box-shadow .15s; }
+.form-textarea { display: block; width: 100%; min-height: 96px; height: auto; margin-top: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 5px; outline: 0; resize: vertical; overflow-y: hidden; background: #0e1920; color: var(--text); font: 13px/1.6 'Nunito', sans-serif; letter-spacing: normal; transition: border-color .15s, background .15s, box-shadow .15s; }
 .form-section > .field-label { margin-top: 13px; }
 .section-title { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .reorder-section { display: flex; align-items: center; gap: 8px; min-height: 56px; }
