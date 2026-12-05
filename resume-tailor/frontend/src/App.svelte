@@ -604,7 +604,6 @@
       <p class="eyebrow">YOUR DOCUMENT, YOUR MACHINE</p>
       <h1>Make the next draft<br /><em>the right one.</em></h1>
     </div>
-    <p class="intro-note">A quiet workspace for shaping and checking your resume. Nothing leaves this device unless you choose to.</p>
   </section>
 
   <section class="workspace" aria-label="Resume editor and preview">
@@ -648,11 +647,11 @@
             </div>
             {#if !collapsedSections.layout}
               <div class="layout-grid">
-                <label>TOP MARGIN <span>{resume.layout.marginTop.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginTop} oninput={syncResume} /></label>
-                <label>BOTTOM MARGIN <span>{resume.layout.marginBottom.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginBottom} oninput={syncResume} /></label>
-                <label>SIDE MARGINS <span>{resume.layout.marginHorizontal.toFixed(2)} in</span><input type="range" min="0.35" max="1.1" step="0.01" bind:value={resume.layout.marginHorizontal} oninput={syncResume} /></label>
-                <label>SPACE AFTER SECTION <span>{resume.layout.sectionGap} pt</span><input type="range" min="0" max="16" step="1" bind:value={resume.layout.sectionGap} oninput={syncResume} /></label>
-                <label>ITEM GAP <span>{resume.layout.itemGap} pt</span><input type="range" min="-5" max="8" step="1" bind:value={resume.layout.itemGap} oninput={syncResume} /></label>
+                <label>Top margin <span>{resume.layout.marginTop.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginTop} oninput={syncResume} /></label>
+                <label>Bottom margin <span>{resume.layout.marginBottom.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginBottom} oninput={syncResume} /></label>
+                <label>Side margins <span>{resume.layout.marginHorizontal.toFixed(2)} in</span><input type="range" min="0.35" max="1.1" step="0.01" bind:value={resume.layout.marginHorizontal} oninput={syncResume} /></label>
+                <label>Space after section <span>{resume.layout.sectionGap} pt</span><input type="range" min="0" max="16" step="1" bind:value={resume.layout.sectionGap} oninput={syncResume} /></label>
+                <label>Item gap <span>{resume.layout.itemGap} pt</span><input type="range" min="-5" max="8" step="1" bind:value={resume.layout.itemGap} oninput={syncResume} /></label>
               </div>
               <button class="add-button layout-reset" onclick={() => { resume.layout = { ...defaultLayout }; syncResume() }}>Reset layout</button>
             {/if}
@@ -665,13 +664,13 @@
             </div>
             {#if !collapsedSections.contact}
               <div class="form-grid">
-                <label>FULL NAME<input bind:value={resume.name} oninput={syncResume} placeholder="Your name" /></label>
-                <label>EMAIL<input type="text" inputmode="email" bind:value={resume.email} oninput={syncResume} placeholder="you@example.com" /></label>
-                <label>PHONE<input type="tel" bind:value={resume.phone} oninput={syncResume} placeholder="+1 555 123 4567" /></label>
-                <label>LOCATION<input bind:value={resume.location} oninput={syncResume} placeholder="City, Country" /></label>
-                <label>WEBSITE<input type="text" inputmode="url" bind:value={resume.website} oninput={syncResume} placeholder="yourwebsite.com" /></label>
-                <label>LINKEDIN<input type="text" inputmode="url" bind:value={resume.linkedin} oninput={syncResume} placeholder="linkedin.com/in/you" /></label>
-                <label>GITHUB<input type="text" inputmode="url" bind:value={resume.github} oninput={syncResume} placeholder="github.com/you" /></label>
+                <label>Full name<input bind:value={resume.name} oninput={syncResume} placeholder="Your name" /></label>
+                <label>Email<input type="text" inputmode="email" bind:value={resume.email} oninput={syncResume} placeholder="you@example.com" /></label>
+                <label>Phone<input type="tel" bind:value={resume.phone} oninput={syncResume} placeholder="+1 555 123 4567" /></label>
+                <label>Location<input bind:value={resume.location} oninput={syncResume} placeholder="City, Country" /></label>
+                <label>Website<input type="text" inputmode="url" bind:value={resume.website} oninput={syncResume} placeholder="yourwebsite.com" /></label>
+                <label>LinkedIn<input type="text" inputmode="url" bind:value={resume.linkedin} oninput={syncResume} placeholder="linkedin.com/in/you" /></label>
+                <label>GitHub<input type="text" inputmode="url" bind:value={resume.github} oninput={syncResume} placeholder="github.com/you" /></label>
               </div>
             {/if}
           </section>
@@ -687,7 +686,7 @@
               </span>
             </div>
             {#if !collapsedSections.summary}
-              <label class="field-label">SUMMARY<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+              <label class="field-label">Summary<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
             {/if}
           </section>
           <section class="form-section">
@@ -713,13 +712,13 @@
                   <button aria-label={`Move experience ${index + 1} down`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.experience, (items) => { resume.experience = items }, index, index + 1); syncResume() }}>↓</button>
                 </span>
                 <div class="form-grid">
-                  <label>JOB TITLE<input bind:value={item.title} oninput={syncResume} placeholder="Software Engineer" /></label>
-                  <label>COMPANY<input bind:value={item.company} oninput={syncResume} placeholder="Company name" /></label>
-                  <label>COMPANY URL<input bind:value={item.companyURL} oninput={syncResume} placeholder="company.com" /></label>
-                  <label>STACK<input bind:value={item.stack} oninput={syncResume} placeholder="Tools and technologies" /></label>
-                  <label class="wide-field">DATES<input bind:value={item.dates} oninput={syncResume} placeholder="Jan 2024 – Present" /></label>
+                  <label>Job title<input bind:value={item.title} oninput={syncResume} placeholder="Software Engineer" /></label>
+                  <label>Company<input bind:value={item.company} oninput={syncResume} placeholder="Company name" /></label>
+                  <label>Company URL<input bind:value={item.companyURL} oninput={syncResume} placeholder="company.com" /></label>
+                  <label>Stack<input bind:value={item.stack} oninput={syncResume} placeholder="Tools and technologies" /></label>
+                  <label class="wide-field">Dates<input bind:value={item.dates} oninput={syncResume} placeholder="Jan 2024 – Present" /></label>
                 </div>
-                <label class="field-label">ACHIEVEMENTS <span class="field-hint">One bullet per line</span>
+                <label class="field-label">Achievements <span class="field-hint">One bullet per line</span>
                   <textarea class="form-textarea" value={item.bullets.join('\n')} oninput={(event) => updateExperienceBullet(index, event.currentTarget.value)} placeholder="Describe an impact or accomplishment."></textarea>
                 </label>
               </div>
@@ -749,11 +748,11 @@
                   <button aria-label={`Move project ${index + 1} down`} onclick={(event) => { event.stopPropagation(); moveEntry(resume.projects, (items) => { resume.projects = items }, index, index + 1); syncResume() }}>↓</button>
                 </span>
                 <div class="form-grid">
-                  <label>PROJECT NAME<input bind:value={item.name} oninput={syncResume} placeholder="Project name" /></label>
+                  <label>Project name<input bind:value={item.name} oninput={syncResume} placeholder="Project name" /></label>
                   <label>URL<input type="text" inputmode="url" bind:value={item.url} oninput={syncResume} placeholder="github.com/you/project" /></label>
-                  <label>LIVE URL<input type="text" inputmode="url" bind:value={item.liveURL} oninput={syncResume} placeholder="project.example.com" /></label>
+                  <label>Live URL<input type="text" inputmode="url" bind:value={item.liveURL} oninput={syncResume} placeholder="project.example.com" /></label>
                 </div>
-                <label class="field-label">DETAILS <span class="field-hint">One bullet per line</span>
+                <label class="field-label">Details <span class="field-hint">One bullet per line</span>
                   <textarea class="form-textarea" value={item.description.join('\n')} oninput={(event) => updateProjectDescription(index, event.currentTarget.value)} placeholder="What did you build?"></textarea>
                 </label>
               </div>
@@ -772,7 +771,7 @@
               </span>
             </div>
             {#if !collapsedSections.skills}
-              <label class="field-label">SKILLS<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
+              <label class="field-label">Skills<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
             {/if}
           </section>
           <section class="form-section">
@@ -793,10 +792,10 @@
               <div class="entry-card compact-entry">
                 <button class="remove-button" aria-label="Remove education" onclick={() => removeEducation(index)}>Delete</button>
                 <div class="form-grid">
-                  <label>SCHOOL<input bind:value={item.school} oninput={syncResume} placeholder="University or institution" /></label>
-                  <label>DEGREE<input bind:value={item.degree} oninput={syncResume} placeholder="Degree, field of study" /></label>
-                  <label>LOCATION<input bind:value={item.location} oninput={syncResume} placeholder="City, Country" /></label>
-                  <label class="wide-field">DATES<input bind:value={item.dates} oninput={syncResume} placeholder="2019 – 2023" /></label>
+                  <label>School<input bind:value={item.school} oninput={syncResume} placeholder="University or institution" /></label>
+                  <label>Degree<input bind:value={item.degree} oninput={syncResume} placeholder="Degree, field of study" /></label>
+                  <label>Location<input bind:value={item.location} oninput={syncResume} placeholder="City, Country" /></label>
+                  <label class="wide-field">Dates<input bind:value={item.dates} oninput={syncResume} placeholder="2019 – 2023" /></label>
                 </div>
               </div>
             {/each}
