@@ -3,3 +3,13 @@
 import {main} from '../models';
 
 export function Compile(arg1:string):Promise<main.CompileResult>;
+
+export function GetSettings():Promise<main.Settings>;
+
+export function RepairCompile(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;
+
+export function SaveSettings(arg1:main.Settings,arg2:string,arg3:boolean):Promise<void>;
+
+export function Shorten(arg1:string,arg2:string,arg3:string,arg4:Array<string>):Promise<main.TailorResult>;
+
+export function Tailor(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;

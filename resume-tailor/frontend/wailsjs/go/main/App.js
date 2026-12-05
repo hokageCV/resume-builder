@@ -5,3 +5,23 @@
 export function Compile(arg1) {
   return window['go']['main']['App']['Compile'](arg1);
 }
+
+export function GetSettings() {
+  return window['go']['main']['App']['GetSettings']();
+}
+
+export function RepairCompile(arg1, arg2, arg3) {
+  return window['go']['main']['App']['RepairCompile'](arg1, arg2, arg3);
+}
+
+export function SaveSettings(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SaveSettings'](arg1, arg2, arg3);
+}
+
+export function Shorten(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['Shorten'](arg1, arg2, arg3, arg4);
+}
+
+export function Tailor(arg1, arg2, arg3) {
+  return window['go']['main']['App']['Tailor'](arg1, arg2, arg3);
+}

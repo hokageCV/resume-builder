@@ -43,11 +43,11 @@ Cover letters, multi-page resumes, resume parsing from PDF/Word, cloud sync, use
 - [x] UI: .tex textarea + PDF iframe + Compile button (Cmd/Ctrl+S).
 
 ### Phase 2: Tailoring
-- [ ] Settings JSON in `os.UserConfigDir()`; API key in OS keyring (`zalando/go-keyring`).
-- [ ] Unit extractor + splicer + escaper (unit-tested, no LLM needed).
-- [ ] Tailor(jd) → JSON edits → apply → compile.
-- [ ] If pages > 1: one retry asking the LLM to shorten the longest edited units.
-- [ ] If compile fails: show log; optional single "Ask LLM to fix" button (max 1 retry).
+- [x] Settings JSON in `os.UserConfigDir()`; API key in OS keyring (`zalando/go-keyring`).
+- [x] Unit extractor + splicer + escaper (unit-tested, no LLM needed).
+- [x] Tailor(jd) → JSON edits → apply → compile.
+- [x] If pages > 1: one retry asking the LLM to shorten the longest edited units.
+- [x] If compile fails: show log; optional single "Ask LLM to fix" button (max 1 retry).
 
 ### Phase 3: Workflow polish
 - [ ] Per-bullet diff with accept/reject (simple list: old vs new, checkbox).

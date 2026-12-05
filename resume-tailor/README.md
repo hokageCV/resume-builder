@@ -2,6 +2,16 @@
 
 A local-first desktop app for editing and previewing LaTeX resumes.
 
+## How it works
+
+- Compile a single `.tex` document locally with Tectonic.
+- Tailor only `\resumeItem{...}` bullets and the first `\item` in a Summary
+  section. The preamble and other document structure are not sent to the model.
+- Configure an OpenAI-compatible endpoint in Settings. API keys go in the OS
+  keyring; the endpoint, model, and settings stay in the user config directory.
+- Tailoring sends the job description, supplied facts, and extracted text to
+  that endpoint only after you choose **Tailor + compile**.
+
 ## Requirements
 
 - Go
@@ -15,11 +25,12 @@ The Fedora WebKitGTK 4.1 build requires Wails' `webkit2_41` Go build tag.
 
 ```sh
 cd resume-tailor
-PATH="$HOME/go/bin:$PATH" wails dev -tags webkit2_41
+PATH="$HOME/go/bin:$PATH" WAILS_DEV_ALLOWED_HOSTS=wails.localhost wails dev -tags webkit2_41
 ```
 
 The editor compiles a single `.tex` document in a temporary directory. Tectonic
 may download missing TeX packages the first time a document is compiled.
+External assets and multi-file projects are not supported yet.
 
 ## Build
 

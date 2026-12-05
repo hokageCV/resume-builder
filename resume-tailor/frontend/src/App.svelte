@@ -1,11 +1,12 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { Compile } from '../wailsjs/go/main/App.js'
+  import { Compile, GetSettings, RepairCompile, SaveSettings, Shorten, Tailor } from '../wailsjs/go/main/App.js'
 
   let tex = `\\documentclass[letterpaper,11pt]{article}
 \\usepackage[margin=0.7in]{geometry}
 \\usepackage{enumitem}
 \\usepackage[hidelinks]{hyperref}
+\\newcommand{\\resumeItem}[1]{\\item #1}
 
 \\begin{document}
 \\begin{center}
@@ -13,10 +14,15 @@
   \\small your.email@example.com \\;|\\; City, Country
 \\end{center}
 
+\\section*{Summary}
+\\begin{itemize}[nosep]
+  \\item A concise professional summary grounded in your actual experience.
+\\end{itemize}
+
 \\section*{Experience}
 \\textbf{Role — Company} \\hfill 2024--Present
 \\begin{itemize}[nosep]
-  \\item Add a concise accomplishment with a measurable result.
+  \\resumeItem{Add a concise accomplishment with a measurable result.}
 \\end{itemize}
 
 \\section*{Education}
@@ -27,13 +33,32 @@
   let pdfUrl = ''
   let compileLog = ''
   let error = ''
+  let warning = ''
+  let errorTitle = 'Compilation failed'
   let compiling = false
+  let tailoring = false
+  let repairAttempted = false
+  let jobDescription = ''
+  let facts = ''
   let pageCount = 0
+  let settingsOpen = false
+  let settings = {
+    baseUrl: 'https://api.openai.com/v1',
+    model: 'gpt-4o-mini',
+    apiKeyConfigured: false,
+  }
+  let apiKey = ''
+  let clearAPIKey = false
+  let settingsMessage = ''
+  let settingsError = ''
 
-  async function compile(): Promise<void> {
+  async function compile(resetRepairAttempt = true): Promise<void> {
     if (compiling || !tex.trim()) return
+    if (resetRepairAttempt) repairAttempted = false
     compiling = true
     error = ''
+    warning = ''
+    errorTitle = 'Compilation failed'
     compileLog = ''
     try {
       const result = await Compile(tex)
@@ -54,7 +79,64 @@
     }
   }
 
+  async function askModelToFix(): Promise<void> {
+    if (repairAttempted || compiling || tailoring || !compileLog) return
+    repairAttempted = true
+    error = ''
+    errorTitle = 'Repair failed'
+    try {
+      const result = await RepairCompile(facts, tex, compileLog)
+      if (result.error) {
+        error = result.error
+        return
+      }
+      tex = result.tex
+      await compile(false)
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  async function tailorAndCompile(): Promise<void> {
+    if (tailoring || compiling || !jobDescription.trim()) return
+    tailoring = true
+    error = ''
+    warning = ''
+    errorTitle = 'Tailoring failed'
+    compileLog = ''
+    try {
+      const result = await Tailor(jobDescription, facts, tex)
+      if (result.error) {
+        error = result.error
+        return
+      }
+      tex = result.tex
+      await compile()
+      if (error || pageCount <= 1) return
+
+      const shortened = await Shorten(jobDescription, facts, tex, result.edits.map((edit) => edit.id))
+      if (shortened.error) {
+        warning = `The PDF is still ${pageCount} pages. Automatic shortening failed: ${shortened.error}`
+        return
+      }
+      tex = shortened.tex
+      await compile()
+      if (!error && pageCount > 1) {
+        warning = `The PDF is still ${pageCount} pages after one shortening attempt.`
+      }
+    } catch (cause) {
+      error = cause instanceof Error ? cause.message : String(cause)
+    } finally {
+      tailoring = false
+    }
+  }
+
   onMount(() => {
+    void GetSettings().then((saved) => {
+      settings = saved
+    }).catch((cause) => {
+      settingsError = cause instanceof Error ? cause.message : String(cause)
+    })
     const saveShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
@@ -68,6 +150,23 @@
   onDestroy(() => {
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
   })
+
+  async function saveSettings(): Promise<void> {
+    settingsMessage = ''
+    settingsError = ''
+    try {
+      await SaveSettings(settings, apiKey, clearAPIKey)
+      settings = {
+        ...settings,
+        apiKeyConfigured: clearAPIKey ? false : apiKey.trim() ? true : settings.apiKeyConfigured,
+      }
+      apiKey = ''
+      clearAPIKey = false
+      settingsMessage = 'Settings saved on this device.'
+    } catch (cause) {
+      settingsError = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
 </script>
 
 <svelte:head>
@@ -82,8 +181,33 @@
       <span class="mark">R</span>
       <span>resume<span class="wordmark-light">/</span>tailor</span>
     </a>
-    <div class="local-status"><span></span> LOCAL WORKSPACE</div>
+    <div class="topbar-actions">
+      <button class="settings-toggle" onclick={() => { settingsOpen = !settingsOpen; settingsMessage = ''; settingsError = '' }}>Settings</button>
+      <div class="local-status"><span></span> LOCAL WORKSPACE</div>
+    </div>
   </header>
+
+  {#if settingsOpen}
+    <dialog open class="settings-panel" aria-labelledby="settings-title">
+      <div class="settings-heading">
+        <div><span class="step">PREFERENCES</span><h2 id="settings-title">Model connection</h2></div>
+        <button class="close-settings" aria-label="Close settings" onclick={() => settingsOpen = false}>×</button>
+      </div>
+      <label for="base-url">API base URL</label>
+      <input id="base-url" bind:value={settings.baseUrl} autocomplete="url" />
+      <label for="model-name">Model</label>
+      <input id="model-name" bind:value={settings.model} autocomplete="off" />
+      <label for="api-key">API key <span>{settings.apiKeyConfigured ? 'KEY STORED IN KEYRING' : 'OPTIONAL FOR LOCAL MODELS'}</span></label>
+      <input id="api-key" bind:value={apiKey} type="password" autocomplete="new-password" placeholder={settings.apiKeyConfigured ? 'Leave blank to keep current key' : 'Enter API key'} />
+      {#if settings.apiKeyConfigured}
+        <label class="clear-key"><input type="checkbox" bind:checked={clearAPIKey} /> Remove saved API key</label>
+      {/if}
+      {#if settingsError}<p class="settings-error" role="alert">{settingsError}</p>{/if}
+      {#if settingsMessage}<p class="settings-success" role="status">{settingsMessage}</p>{/if}
+      <button class="compile-button save-settings" onclick={saveSettings}>Save settings <span aria-hidden="true">↗</span></button>
+      <p class="settings-note">The API key is stored in your OS keyring. Other preferences stay in your user config directory.</p>
+    </dialog>
+  {/if}
 
   <section class="intro">
     <div>
@@ -91,6 +215,20 @@
       <h1>Make the next draft<br /><em>the right one.</em></h1>
     </div>
     <p class="intro-note">A quiet workspace for shaping and checking your resume. Nothing leaves this device unless you choose to.</p>
+  </section>
+
+  <section class="targeting" aria-label="Tailoring inputs">
+    <div class="targeting-heading">
+      <div><span class="step">OPTIONAL / TAILORING</span><h2>Give this draft a target</h2></div>
+      <button class="tailor-button" onclick={tailorAndCompile} disabled={tailoring || compiling || !jobDescription.trim()}>
+        {#if tailoring}<span class="spinner"></span> Tailoring…{:else}Tailor + compile <span aria-hidden="true">↗</span>{/if}
+      </button>
+    </div>
+    <div class="targeting-fields">
+      <label for="job-description">JOB DESCRIPTION<textarea id="job-description" bind:value={jobDescription} placeholder="Paste the role description here…" spellcheck="true"></textarea></label>
+      <label for="facts">YOUR FACTS<textarea id="facts" bind:value={facts} placeholder="Skills, tools, experience, and results you can substantiate…" spellcheck="true"></textarea></label>
+    </div>
+    <p class="privacy-note">Tailoring sends only the job description, facts, and extracted editable text to the model endpoint in Settings. The LaTeX preamble and layout stay on this device.</p>
   </section>
 
   <section class="workspace" aria-label="Resume editor and preview">
@@ -106,7 +244,7 @@
       <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
       <div class="editor-footer">
         <span><kbd>⌘</kbd><kbd>S</kbd> to compile</span>
-        <button class="compile-button" onclick={compile} disabled={compiling || !tex.trim()}>
+        <button class="compile-button" onclick={() => compile()} disabled={compiling || tailoring || !tex.trim()}>
           {#if compiling}<span class="spinner"></span> Compiling{:else}Compile PDF <span aria-hidden="true">↗</span>{/if}
         </button>
       </div>
@@ -118,8 +256,9 @@
           <span class="step">02 / PREVIEW</span>
           <h2>Page proof</h2>
         </div>
-        {#if pageCount > 0}<span class:over-limit={pageCount > 1} class="page-count">{pageCount} {pageCount === 1 ? 'PAGE' : 'PAGES'}</span>{/if}
+      {#if pageCount > 0}<span class:over-limit={pageCount > 1} class="page-count">{pageCount} {pageCount === 1 ? 'PAGE' : 'PAGES'}</span>{/if}
       </div>
+      {#if warning}<p class="page-warning" role="status">{warning}</p>{/if}
       {#if pdfUrl}
         <iframe class="pdf-frame" title="Compiled resume PDF preview" src={pdfUrl}></iframe>
       {:else}
@@ -131,8 +270,11 @@
       {/if}
       {#if error}
         <details class="compile-error" open>
-          <summary>Compilation failed</summary>
+          <summary>{errorTitle}</summary>
           <pre>{error}{compileLog ? `\n\n${compileLog}` : ''}</pre>
+          {#if errorTitle === 'Compilation failed' && !repairAttempted}
+            <button class="repair-button" onclick={askModelToFix}>Ask model to fix text <span>(one retry)</span></button>
+          {/if}
         </details>
       {:else if compileLog}
         <details class="compile-log">
