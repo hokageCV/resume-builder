@@ -115,6 +115,8 @@
   let activeView = $state<'editor' | 'matcher'>('editor')
   let matcherVariantId = $state(initialActiveVariantId)
   let matcherJobDescription = $state('')
+  let matcherCustomInstructions = $state('')
+  let matcherPositioningNotes = $state('')
   let matcherLoading = $state(false)
   let matcherError = $state('')
   let matcherReview = $state<main.JDMatchResult | null>(null)
@@ -269,7 +271,12 @@
     matcherSuccess = ''
     matcherReview = null
     acceptedSuggestions = new Set()
-    void MatchJobDescription(matcherJobDescription, resumeMatchUnits(selected.data)).then((result) => {
+    void MatchJobDescription(
+      matcherJobDescription,
+      matcherCustomInstructions,
+      matcherPositioningNotes,
+      resumeMatchUnits(selected.data),
+    ).then((result) => {
       if (result.error) {
         matcherError = result.error
         return
@@ -289,6 +296,12 @@
     if (next.has(id)) next.delete(id)
     else next.add(id)
     acceptedSuggestions = next
+  }
+
+  function invalidateMatcherReview(): void {
+    matcherReview = null
+    acceptedSuggestions = new Set()
+    matcherError = ''
   }
 
   function createMatchVariant(): void {
@@ -736,21 +749,28 @@
           <label for="matcher-variant">RESUME VARIANT</label>
           <select id="matcher-variant" class="variant-select" value={matcherVariantId} onchange={(event) => {
             matcherVariantId = event.currentTarget.value
-            matcherReview = null
-            acceptedSuggestions = new Set()
-            matcherError = ''
+            invalidateMatcherReview()
           }}>
             {#each variants as variant}
               <option value={variant.id}>{variant.name}</option>
             {/each}
           </select>
           <label for="matcher-jd">JOB DESCRIPTION</label>
-          <textarea id="matcher-jd" class="jd-input" bind:value={matcherJobDescription} oninput={() => {
-            matcherReview = null
-            acceptedSuggestions = new Set()
-            matcherError = ''
-          }} placeholder="Paste the full job description, including responsibilities and requirements."></textarea>
-          <p class="privacy-note">Only the job description and resume summary, skills, achievements, and project details are sent to your configured model.</p>
+          <textarea id="matcher-jd" class="jd-input" bind:value={matcherJobDescription} oninput={invalidateMatcherReview} placeholder="Paste the full job description, including responsibilities and requirements."></textarea>
+          <details class="matcher-guidance">
+            <summary>Prompt & positioning <span>OPTIONAL</span></summary>
+            <div class="matcher-guidance-fields">
+              <label for="matcher-instructions">ADDITIONAL SYSTEM PROMPT
+              <textarea id="matcher-instructions" bind:value={matcherCustomInstructions} oninput={invalidateMatcherReview} placeholder="Add criteria or instructions for how the matcher should evaluate this role."></textarea>
+                <small>Used alongside the app’s fixed review and factuality rules.</small>
+              </label>
+              <label for="matcher-positioning">YOUR POSITIONING NOTES
+              <textarea id="matcher-positioning" bind:value={matcherPositioningNotes} oninput={invalidateMatcherReview} placeholder="How should your experience be positioned? What matters most for this application?"></textarea>
+                <small>Personal context for this review, such as priorities, constraints, or relevant details not yet on the resume.</small>
+              </label>
+            </div>
+          </details>
+          <p class="privacy-note">The job description, resume summary, skills, achievements, project details, and any guidance you enter are sent to your configured model.</p>
           <button class="compile-button matcher-submit" onclick={runMatch} disabled={matcherLoading || !matcherJobDescription.trim()}>
             {#if matcherLoading}<span class="spinner"></span> Reviewing role{:else}Review match <span aria-hidden="true">↗</span>{/if}
           </button>
