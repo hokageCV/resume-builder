@@ -22,6 +22,13 @@ export type Education = {
 }
 
 export type ResumeData = {
+  layout: {
+    marginTop: number
+    marginBottom: number
+    marginHorizontal: number
+    sectionGap: number
+    itemGap: number
+  }
   name: string
   email: string
   phone: string
@@ -53,11 +60,11 @@ function line(value: string): string {
 }
 
 export function resumeToLatex(data: ResumeData): string {
+  const layout = { ...defaultLayout, ...data.layout }
   const sections: string[] = [
     String.raw`\documentclass[letterpaper,11pt]{article}
-\usepackage[empty]{fullpage}
+\usepackage[letterpaper,top=${layout.marginTop}in,bottom=${layout.marginBottom}in,left=${layout.marginHorizontal}in,right=${layout.marginHorizontal}in]{geometry}
 \usepackage{titlesec}
-\usepackage{needspace}
 \usepackage{enumitem}
 \usepackage[hidelinks]{hyperref}
 \usepackage{ifthen}
@@ -67,19 +74,17 @@ export function resumeToLatex(data: ResumeData): string {
 \usepackage{xcolor}
 \definecolor{softblue}{RGB}{70,130,180}
 \definecolor{mainHeading}{HTML}{f3622b}
-\titleformat{\section}{\vspace{-4pt}\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule\vspace{-5pt}]
-\titlespacing*{\section}{0pt}{-4pt}{-5pt}
-\newcommand{\resumeSection}[1]{\Needspace{4\baselineskip}\section{{\textcolor{mainHeading}{#1}}}}
+\titleformat{\section}{\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule]
+\titlespacing*{\section}{0pt}{0pt}{${layout.sectionGap}pt}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \setlength{\tabcolsep}{0pt}
-\newcommand{\resumeItem}[1]{\item\small{#1 \vspace{-6pt}}}
+\newcommand{\resumeItem}[1]{\item\small{{#1 \vspace{${layout.itemGap}pt}}}}
 \newcommand{\resumeItemListStart}{\begin{itemize}}
-\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-9pt}}
+\newcommand{\resumeItemListEnd}{\end{itemize}\vspace{-5pt}}
 \newcommand{\resumeSubHeadingListStart}{\begin{itemize}[leftmargin=0.15in,label={}]}
 \newcommand{\resumeSubHeadingListEnd}{\end{itemize}}
 \newcommand{\resumeSubheadingConditional}[4]{\vspace{-2pt}\item\ifthenelse{\equal{#1}{} \AND \equal{#2}{}}{}{\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\ifthenelse{\equal{#1}{}}{}{\textbf{#1}} & \ifthenelse{\equal{#2}{}}{}{#2}\\\end{tabular*}}\ifthenelse{\equal{#3}{} \AND \equal{#4}{}}{}{\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\textit{\small #3} & {\small #4}\\\end{tabular*}}\vspace{-7pt}}
-\newcommand{\resumeSubheadingTitleDate}[2]{\vspace{-2pt}\item\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\textit{\small #1} & {\small #2}\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeProjectHeading}[2]{\item\begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}#1 & #2\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeSubheading}[4]{\vspace{-2pt}\item\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\textbf{#1} & #2\\\textit{\small#3} & \textit{\small #4}\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeCompanyHeading}[2]{\vspace{-2pt}\item\textbf{#1}\\[1pt]{\footnotesize #2}\vspace{3pt}}
@@ -126,23 +131,33 @@ ${rightHeader}
 \vspace{-4pt}\noindent`)
   const addSection = (title: string, content: string[]) => {
     if (!content.length) return
-    sections.push(String.raw`\resumeSection{${title}}` + '\n' + content.join('\n'))
+    sections.push(String.raw`\section{{\textcolor{mainHeading}{${title}}}}` + '\n' + content.join('\n'))
   }
 
   if (data.summary.trim()) addSection('Summary', [String.raw`\begin{itemize}[leftmargin=0.15in, label={}]`, String.raw`\item ${line(data.summary)}`, String.raw`\end{itemize}`])
 
-  const experienceItems = data.experience
-    .filter((item) => item.company || item.title || item.dates || item.bullets.some((bullet) => bullet.trim()))
-    .flatMap((item) => [
-      String.raw`\resumeSubHeadingListStart`,
-      ...(item.company || item.stack ? [String.raw`\resumeCompanyHeading{${item.companyURL ? String.raw`\href{${safeURL(item.companyURL)}}{${line(item.company)}}` : line(item.company)}}{${item.stack ? `Stack: ${line(item.stack).replace(/\|/g, String.raw`$\mid$`)}` : ''}}`] : []),
-      ...(item.title || item.dates ? [String.raw`\resumeSubheadingTitleDate{${line(item.title)}}{${line(item.dates)}}`] : []),
-      String.raw`\resumeItemListStart`,
-      ...item.bullets.filter((bullet) => bullet.trim()).map((bullet) => String.raw`\resumeItem{${escapeLatex(bullet.trim())}}`),
-      String.raw`\resumeItemListEnd`,
-      String.raw`\resumeSubHeadingListEnd`,
-    ])
-  if (experienceItems.length) addSection('Experience', experienceItems)
+  const experience = data.experience.filter((item) => item.company || item.title || item.dates || item.bullets.some((bullet) => bullet.trim()))
+  if (experience.length) {
+    const items = [String.raw`\resumeSubHeadingListStart`]
+    let previousCompany = ''
+    for (const item of experience) {
+      if (item.company && item.company !== previousCompany) {
+        items.push(String.raw`\resumeCompanyHeading{${item.companyURL ? String.raw`\href{${safeURL(item.companyURL)}}{${line(item.company)}}` : line(item.company)}}{${item.stack ? `Stack: ${line(item.stack).replace(/\|/g, String.raw`$\mid$`)}` : ''}}`)
+      }
+      if (item.title || item.dates) {
+        items.push(String.raw`\resumeSubheadingConditional{}{}{${line(item.title)}}{${line(item.dates)}}`)
+      }
+      const bullets = item.bullets.filter((bullet) => bullet.trim())
+      if (bullets.length) {
+        items.push(String.raw`\resumeItemListStart`)
+        items.push(...bullets.map((bullet) => String.raw`\resumeItem{${escapeLatex(bullet.trim())}}`))
+        items.push(String.raw`\resumeItemListEnd`)
+      }
+      previousCompany = item.company || previousCompany
+    }
+    items.push(String.raw`\resumeSubHeadingListEnd`)
+    addSection('Experience', items)
+  }
 
   const projectItems = data.projects
     .filter((item) => item.name || item.url || item.description.some((text) => text.trim()))
@@ -153,15 +168,13 @@ ${rightHeader}
         item.liveURL && String.raw`{\scriptsize ~\textbar~\textcolor{softblue}{\href{${safeURL(item.liveURL)}}{Live Link}}}`,
       ].filter(Boolean).join('')
       return [
-        String.raw`\resumeSubHeadingListStart`,
         String.raw`\resumeProjectHeading{${title}}{}`,
         String.raw`\resumeItemListStart`,
         ...item.description.filter((description) => description.trim()).map((description) => String.raw`\resumeItem{${escapeLatex(description.trim()).replace(/RubyLLM, OpenAI, and GoodJob/g, String.raw`\textbf{RubyLLM, OpenAI, and GoodJob}`).replace(/Stack: (.*)/, String.raw`Stack: \textit{$1}`)}}`),
         String.raw`\resumeItemListEnd`,
-        String.raw`\resumeSubHeadingListEnd`,
       ]
     })
-  if (projectItems.length) addSection('Projects', projectItems)
+  if (projectItems.length) addSection('Projects', [String.raw`\resumeSubHeadingListStart`, ...projectItems, String.raw`\resumeSubHeadingListEnd`])
 
   if (data.skills.trim()) {
     const skills = data.skills.split('\n').map((skillLine) => line(skillLine)).filter(Boolean)
@@ -175,11 +188,9 @@ ${rightHeader}
   const educationItems = data.education
     .filter((item) => item.school || item.degree || item.dates)
     .flatMap((item) => [
-      String.raw`\resumeSubHeadingListStart`,
-      String.raw`\resumeSubheading{${line(item.school)}}{${line(item.location)}}{${line(item.degree)}}{${line(item.dates)}}`,
-      String.raw`\resumeSubHeadingListEnd`,
+      String.raw`\resumeSubheading{${line(item.school)}}{${line(item.location)}}{${line(item.degree)}}{${String.raw`\normalfont ${line(item.dates)}`}}`,
     ])
-  if (educationItems.length) addSection('Education', educationItems)
+  if (educationItems.length) addSection('Education', [String.raw`\resumeSubHeadingListStart`, ...educationItems, String.raw`\resumeSubHeadingListEnd`])
 
   sections.push(String.raw`\end{document}`)
   return sections.join('\n\n')
@@ -215,6 +226,7 @@ export function blankEducation(): Education {
 
 export function blankResume(): ResumeData {
   return {
+    layout: { ...defaultLayout },
     name: '',
     email: '',
     phone: '',
@@ -228,4 +240,12 @@ export function blankResume(): ResumeData {
     skills: '',
     education: [blankEducation()],
   }
+}
+
+export const defaultLayout = {
+  marginTop: 0.5,
+  marginBottom: 0.5,
+  marginHorizontal: 0.5,
+  sectionGap: 6,
+  itemGap: -2,
 }

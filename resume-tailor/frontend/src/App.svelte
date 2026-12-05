@@ -2,7 +2,7 @@
   import { onDestroy, onMount } from 'svelte'
   import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
-  import { blankEducation, blankExperience, blankProject, blankResume, resumeToLatex, type ResumeData } from './resume'
+  import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, resumeToLatex, type ResumeData } from './resume'
 
   let resume: ResumeData = $state(blankResume())
   const savedResume = typeof localStorage === 'undefined' ? null : localStorage.getItem('resume-tailor-manual-resume')
@@ -12,6 +12,7 @@
       resume = {
         ...blankResume(),
         ...parsed,
+        layout: { ...defaultLayout, ...parsed.layout },
         experience: Array.isArray(parsed.experience)
           ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => ({ ...blankExperience(), ...item }))
           : blankResume().experience,
@@ -41,8 +42,8 @@
         { company: 'Makerble', companyURL: 'https://discover.makerble.com', stack: '', title: 'Ruby on Rails Intern', dates: 'Sep 2023 - Feb 2024', bullets: ['Achieved a 40% improvement in search performance by optimizing data retrieval functions.', 'Developed a microservice for QR code generation and URL shortening, enabling branded and offline survey distribution.'] },
       ],
       projects: [
-        { name: 'Simple RSS', url: 'github.com/hokageCV/simple-rss', liveURL: 'simple-rss.chaitanyavaru.com', description: ['Built a self-hosted RSS reader with AI-powered summarization and read-later integration.', 'Designed an async summarization pipeline using RubyLLM, OpenAI, and GoodJob for non-blocking article summaries.', 'Integrated Raindrop.io to bookmark and organize articles for later reading.', 'Added OPML feed import/export, enabling users to migrate subscriptions between RSS readers.', 'Stack: Ruby on Rails | Hotwire | PostgreSQL'] },
-        { name: 'Pravah', url: 'github.com/hokageCV/pravah', liveURL: 'pravah.chaitanyavaru.com', description: ['Designed a habit-tracker with a goal-driven heatmap to visualize daily consistency.', 'Enabled collaborative habit tracking through user groups that encourage accountability.', 'Deployed on Cloudflare Workers for low-latency, globally distributed access.', 'Stack: React | Hono.js | SQLite'] },
+        { name: 'Simple RSS', url: 'github.com/hokageCV/simple-rss', liveURL: 'https://simple-rss.chaitanyavaru.com', description: ['Built a self-hosted RSS reader with AI-powered summarization and read-later integration.', 'Designed an async summarization pipeline using RubyLLM, OpenAI, and GoodJob for non-blocking article summaries.', 'Integrated Raindrop.io to bookmark and organize articles for later reading.', 'Added OPML feed import/export, enabling users to migrate subscriptions between RSS readers.', 'Stack: Ruby on Rails | Hotwire | PostgreSQL'] },
+        { name: 'Pravah', url: 'github.com/hokageCV/pravah', liveURL: 'https://pravah.chaitanyavaru.com', description: ['Designed a habit-tracker with a goal-driven heatmap to visualize daily consistency.', 'Enabled collaborative habit tracking through user groups that encourage accountability.', 'Deployed on Cloudflare Workers for low-latency, globally distributed access.', 'Stack: React | Hono.js | SQLite'] },
       ],
       skills: 'Languages: JavaScript, TypeScript, Ruby\nFrameworks: Node.js, React, Ruby on Rails\nDatabase: PostgreSQL, SQLite\nDeveloper Tools: Redis, Git, Docker, Postman',
       education: [{ school: 'Bhilai Institute of Technology', location: 'Durg', degree: 'B.Tech, Computer Science Engineering', dates: 'Jul 2019 - Jun 2023' }],
@@ -434,6 +435,17 @@
           <section class="form-section">
             <h3>Professional summary</h3>
             <label class="field-label">SUMMARY<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+          </section>
+          <section class="form-section">
+            <h3>Page layout</h3>
+            <div class="layout-grid">
+              <label>TOP MARGIN <span>{resume.layout.marginTop.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginTop} oninput={syncResume} /></label>
+              <label>BOTTOM MARGIN <span>{resume.layout.marginBottom.toFixed(2)} in</span><input type="range" min="0.25" max="1.1" step="0.01" bind:value={resume.layout.marginBottom} oninput={syncResume} /></label>
+              <label>SIDE MARGINS <span>{resume.layout.marginHorizontal.toFixed(2)} in</span><input type="range" min="0.35" max="1.1" step="0.01" bind:value={resume.layout.marginHorizontal} oninput={syncResume} /></label>
+              <label>SPACE AFTER SECTION <span>{resume.layout.sectionGap} pt</span><input type="range" min="0" max="16" step="1" bind:value={resume.layout.sectionGap} oninput={syncResume} /></label>
+              <label>ITEM GAP <span>{resume.layout.itemGap} pt</span><input type="range" min="-5" max="8" step="1" bind:value={resume.layout.itemGap} oninput={syncResume} /></label>
+            </div>
+            <button class="add-button layout-reset" onclick={() => { resume.layout = { ...defaultLayout }; syncResume() }}>Reset layout</button>
           </section>
           <section class="form-section">
             <div class="section-title"><h3>Experience</h3><button class="add-button" onclick={addExperience}>+ Add experience</button></div>

@@ -248,7 +248,13 @@ kbd { min-width: 18px; padding: 2px 4px; border: 1px solid #3a3d35; border-radiu
 .compact-entry .form-grid { margin-top: 19px; }
 .export-actions { margin-top: 10px; border-top: 1px solid var(--line); padding-top: 10px; }
 .local-save-note { margin: 0; padding: 0 16px 12px; color: #777b70; font-size: 9px; }
+.layout-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px 18px; margin-top: 14px; }
+.layout-grid label { display: grid; grid-template-columns: 1fr auto; gap: 8px; color: #a7aa9c; font: 9px var(--mono); letter-spacing: .06em; }
+.layout-grid label span { color: var(--acid); letter-spacing: normal; }
+.layout-grid input[type="range"] { grid-column: 1 / -1; width: 100%; accent-color: #b4d16a; }
+.layout-reset { margin-top: 14px; }
 @media (max-width: 620px) {
   .form-grid { grid-template-columns: 1fr; }
   .wide-field { grid-column: auto; }
+  .layout-grid { grid-template-columns: 1fr; }
 }
