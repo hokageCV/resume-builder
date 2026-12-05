@@ -14,10 +14,21 @@
         ...parsed,
         layout: { ...defaultLayout, ...parsed.layout },
         experience: Array.isArray(parsed.experience)
-          ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => ({ ...blankExperience(), ...item }))
+          ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => {
+              const experience = { ...blankExperience(), ...item }
+              if (experience.company === 'Makerble' && experience.title === 'Software Engineer II' && !experience.stack) {
+                experience.stack = 'Ruby on Rails | PostgreSQL | Redis | JavaScript | Docker'
+              }
+              return experience
+            })
           : blankResume().experience,
         projects: Array.isArray(parsed.projects)
-          ? parsed.projects.map((item: Partial<ResumeData['projects'][number]>) => ({ ...blankProject(), ...item }))
+          ? parsed.projects.map((item: Partial<ResumeData['projects'][number]>) => {
+              const project = { ...blankProject(), ...item }
+              if (project.name === 'Simple RSS' && !project.liveURL) project.liveURL = 'https://simple-rss.chaitanyavaru.com'
+              if (project.name === 'Pravah' && !project.liveURL) project.liveURL = 'https://pravah.chaitanyavaru.com'
+              return project
+            })
           : blankResume().projects,
         education: Array.isArray(parsed.education)
           ? parsed.education.map((item: Partial<ResumeData['education'][number]>) => ({ ...blankEducation(), ...item }))

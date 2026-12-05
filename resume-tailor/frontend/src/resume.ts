@@ -71,11 +71,13 @@ export function resumeToLatex(data: ResumeData): string {
 \usepackage{tabularx}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
+\usepackage{fontspec}
+\newfontfamily\resumeicons{FontAwesome}
 \usepackage{xcolor}
 \definecolor{softblue}{RGB}{70,130,180}
 \definecolor{mainHeading}{HTML}{f3622b}
 \titleformat{\section}{\scshape\raggedright\large}{}{0em}{}[\color{black}\titlerule]
-\titlespacing*{\section}{0pt}{0pt}{${layout.sectionGap}pt}
+\titlespacing*{\section}{0pt}{${layout.sectionGap}pt}{${Math.max(layout.sectionGap, 6)}pt}
 \setlength{\parindent}{0pt}
 \setlength{\parskip}{0pt}
 \setlength{\tabcolsep}{0pt}
@@ -104,20 +106,20 @@ export function resumeToLatex(data: ResumeData): string {
   if (data.linkedin) links.push(String.raw`\href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`)
   if (data.github) links.push(String.raw`\href{${safeURL(data.github)}}{${line(data.github)}}`)
 
-  const contactIcon = [
-    data.email && String.raw`\href{mailto:${line(data.email)}}{${line(data.email)}}`,
-    data.phone && line(data.phone),
-    data.location && line(data.location),
+  const contactDetails = [
+    data.email && String.raw`{\resumeicons\char"F003}\ \href{mailto:${line(data.email)}}{${line(data.email)}}`,
+    data.phone && String.raw`{\resumeicons\char"F095}\ ${line(data.phone)}`,
+    data.location && String.raw`{\resumeicons\char"F041}\ ${line(data.location)}`,
   ].filter(Boolean).join(String.raw`\quad `)
   const leftHeader = [
     String.raw`\textbf{\Huge ${line(data.name) || 'Your Name'}} \\[6pt]`,
     String.raw`\small`,
-    contactIcon,
+    contactDetails,
   ].filter(Boolean).join('\n')
   const rightHeader = [
-    data.website && String.raw`\href{${safeURL(data.website)}}{${line(data.website)}}`,
-    data.linkedin && String.raw`\href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
-    data.github && String.raw`\href{${safeURL(data.github)}}{${line(data.github)}}`,
+    data.website && String.raw`{\resumeicons\char"F109}\ \href{${safeURL(data.website)}}{${line(data.website)}}`,
+    data.linkedin && String.raw`{\resumeicons\char"F08C}\ \href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
+    data.github && String.raw`{\resumeicons\char"F09B}\ \href{${safeURL(data.github)}}{${line(data.github)}}`,
   ].filter(Boolean).join(String.raw`\\[4pt]`)
   sections.push(String.raw`\noindent\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}l@{}}
 \begin{tabular}[t]{l}
