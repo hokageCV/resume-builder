@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/url"
 	"os"
+	"os/exec"
 	"path/filepath"
 	"strings"
 
@@ -17,20 +18,24 @@ const (
 )
 
 type Settings struct {
+	Provider         string `json:"provider"`
 	BaseURL          string `json:"baseUrl"`
 	Model            string `json:"model"`
 	APIKeyConfigured bool   `json:"apiKeyConfigured"`
+	CodexLoggedIn    bool   `json:"codexLoggedIn"`
 }
 
 type savedSettings struct {
-	BaseURL string `json:"baseUrl"`
-	Model   string `json:"model"`
+	Provider string `json:"provider"`
+	BaseURL  string `json:"baseUrl"`
+	Model    string `json:"model"`
 }
 
 func defaultSettings() Settings {
 	return Settings{
-		BaseURL: "https://api.openai.com/v1",
-		Model:   "gpt-4o-mini",
+		Provider: "openai-compatible",
+		BaseURL:  "https://api.openai.com/v1",
+		Model:    "gpt-4o-mini",
 	}
 }
 
@@ -58,8 +63,13 @@ func readSettings(path string) (Settings, error) {
 	if saved.BaseURL != "" {
 		settings.BaseURL = saved.BaseURL
 	}
+	if saved.Provider == "codex" || saved.Provider == "openai-compatible" {
+		settings.Provider = saved.Provider
+	}
 	if saved.Model != "" {
 		settings.Model = saved.Model
+	} else if saved.Provider == "codex" {
+		settings.Model = ""
 	}
 	return settings, nil
 }
@@ -69,8 +79,9 @@ func writeSettings(path string, settings Settings) error {
 		return err
 	}
 	data, err := json.MarshalIndent(savedSettings{
-		BaseURL: strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/"),
-		Model:   strings.TrimSpace(settings.Model),
+		Provider: settings.Provider,
+		BaseURL:  strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/"),
+		Model:    strings.TrimSpace(settings.Model),
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode settings: %w", err)
@@ -102,6 +113,12 @@ func writeSettings(path string, settings Settings) error {
 }
 
 func validateSettings(settings Settings) error {
+	if settings.Provider != "" && settings.Provider != "codex" && settings.Provider != "openai-compatible" {
+		return fmt.Errorf("choose a supported model provider")
+	}
+	if settings.Provider == "codex" {
+		return nil
+	}
 	parsed, err := url.Parse(strings.TrimSpace(settings.BaseURL))
 	if err != nil || (parsed.Scheme != "http" && parsed.Scheme != "https") || parsed.Host == "" {
 		return fmt.Errorf("base URL must be an http or https URL")
@@ -121,14 +138,21 @@ func (a *App) GetSettings() (Settings, error) {
 	if err != nil {
 		return Settings{}, err
 	}
-	_, err = keyring.Get(keyringService, keyringUsername)
-	settings.APIKeyConfigured = err == nil
+	if settings.Provider == "codex" {
+		settings.CodexLoggedIn = codexLoginStatus() == nil
+	} else {
+		_, err = keyring.Get(keyringService, keyringUsername)
+		settings.APIKeyConfigured = err == nil
+	}
 	return settings, nil
 }
 
 // SaveSettings persists non-secret options to the user config directory and
 // keeps the API key in the operating system keyring.
 func (a *App) SaveSettings(settings Settings, apiKey string, clearAPIKey bool) error {
+	if settings.Provider == "" {
+		settings.Provider = "openai-compatible"
+	}
 	settings.BaseURL = strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/")
 	settings.Model = strings.TrimSpace(settings.Model)
 	if err := validateSettings(settings); err != nil {
@@ -148,6 +172,19 @@ func (a *App) SaveSettings(settings Settings, apiKey string, clearAPIKey bool) e
 		return err
 	}
 	return writeSettings(path, settings)
+}
+
+func (a *App) StartCodexLogin() error {
+	path, err := exec.LookPath("codex")
+	if err != nil {
+		return fmt.Errorf("Codex CLI is not installed or not on PATH")
+	}
+	cmd := exec.Command(path, "login")
+	if err := cmd.Start(); err != nil {
+		return fmt.Errorf("start Codex sign-in: %w", err)
+	}
+	go func() { _ = cmd.Wait() }()
+	return nil
 }
 
 func readAPIKey() (string, error) {

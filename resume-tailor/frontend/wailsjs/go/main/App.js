@@ -26,12 +26,20 @@ export function SaveDraft(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['SaveDraft'](arg1, arg2, arg3, arg4);
 }
 
+export function SavePDF(arg1) {
+  return window['go']['main']['App']['SavePDF'](arg1);
+}
+
 export function SaveSettings(arg1, arg2, arg3) {
   return window['go']['main']['App']['SaveSettings'](arg1, arg2, arg3);
 }
 
 export function Shorten(arg1, arg2, arg3, arg4) {
   return window['go']['main']['App']['Shorten'](arg1, arg2, arg3, arg4);
+}
+
+export function StartCodexLogin() {
+  return window['go']['main']['App']['StartCodexLogin']();
 }
 
 export function Tailor(arg1, arg2, arg3) {

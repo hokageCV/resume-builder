@@ -14,8 +14,12 @@ export function RepairCompile(arg1:string,arg2:string,arg3:string):Promise<main.
 
 export function SaveDraft(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
 
+export function SavePDF(arg1:string):Promise<string>;
+
 export function SaveSettings(arg1:main.Settings,arg2:string,arg3:boolean):Promise<void>;
 
 export function Shorten(arg1:string,arg2:string,arg3:string,arg4:Array<string>):Promise<main.TailorResult>;
+
+export function StartCodexLogin():Promise<void>;
 
 export function Tailor(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;

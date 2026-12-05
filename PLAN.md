@@ -44,6 +44,7 @@ Cover letters, multi-page resumes, resume parsing from PDF/Word, cloud sync, use
 
 ### Phase 2: Tailoring
 - [x] Settings JSON in `os.UserConfigDir()`; API key in OS keyring (`zalando/go-keyring`).
+- [x] Optional Codex sign-in through the installed Codex CLI; do not read or store its OAuth tokens.
 - [x] Unit extractor + splicer + escaper (unit-tested, no LLM needed).
 - [x] Tailor(jd) → JSON edits → apply → compile.
 - [x] If pages > 1: one retry asking the LLM to shorten the longest edited units.

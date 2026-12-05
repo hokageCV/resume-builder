@@ -9,8 +9,14 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   section. The preamble and other document structure are not sent to the model.
 - Configure an OpenAI-compatible endpoint in Settings. API keys go in the OS
   keyring; the endpoint, model, and settings stay in the user config directory.
+- Alternatively, select **Codex CLI / ChatGPT sign-in**. This invokes the
+  installed Codex CLI with read-only sandboxing and ephemeral sessions; sign-in
+  is managed by Codex (`codex login`), and this app does not read OAuth tokens.
 - Tailoring sends the job description, supplied facts, and extracted text to
   that endpoint only after you choose **Tailor + compile**.
+- When Codex is selected, the same tailoring data is sent to OpenAI through the
+  ChatGPT account configured in Codex CLI. ChatGPT plan availability and usage
+  limits apply.
 - Proposed edits are reviewed individually before they are applied. After a
   successful compile, save the `.tex` and PDF to a chosen folder or copy the
   source. ZIP export currently contains `main.tex` only; multi-file projects
@@ -22,6 +28,7 @@ A local-first desktop app for editing and previewing LaTeX resumes.
 - Go
 - Node.js and npm
 - Tectonic on `PATH`
+- Optional: Codex CLI on `PATH` for ChatGPT sign-in
 - On Fedora Linux: `gtk3-devel`, `webkit2gtk4.1-devel`, and `libsoup3-devel`
 
 The Fedora WebKitGTK 4.1 build requires Wails' `webkit2_41` Go build tag.

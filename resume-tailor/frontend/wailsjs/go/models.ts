@@ -1,15 +1,15 @@
 export namespace main {
-
+	
 	export class CompileResult {
 	    pdfBase64: string;
 	    log: string;
 	    error: string;
 	    pages: number;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new CompileResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.pdfBase64 = source["pdfBase64"];
@@ -19,30 +19,34 @@ export namespace main {
 	    }
 	}
 	export class Settings {
+	    provider: string;
 	    baseUrl: string;
 	    model: string;
 	    apiKeyConfigured: boolean;
-
+	    codexLoggedIn: boolean;
+	
 	    static createFrom(source: any = {}) {
 	        return new Settings(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
+	        this.provider = source["provider"];
 	        this.baseUrl = source["baseUrl"];
 	        this.model = source["model"];
 	        this.apiKeyConfigured = source["apiKeyConfigured"];
+	        this.codexLoggedIn = source["codexLoggedIn"];
 	    }
 	}
 	export class UnitEdit {
 	    id: string;
 	    originalText: string;
 	    text: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new UnitEdit(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.id = source["id"];
@@ -54,18 +58,18 @@ export namespace main {
 	    edits: UnitEdit[];
 	    tex: string;
 	    error: string;
-
+	
 	    static createFrom(source: any = {}) {
 	        return new TailorResult(source);
 	    }
-
+	
 	    constructor(source: any = {}) {
 	        if ('string' === typeof source) source = JSON.parse(source);
 	        this.edits = this.convertValues(source["edits"], UnitEdit);
 	        this.tex = source["tex"];
 	        this.error = source["error"];
 	    }
-
+	
 		convertValues(a: any, classs: any, asMap: boolean = false): any {
 		    if (!a) {
 		        return a;
@@ -86,3 +90,4 @@ export namespace main {
 	}
 
 }
+

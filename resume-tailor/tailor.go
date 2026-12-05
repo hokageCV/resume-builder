@@ -130,14 +130,6 @@ func (a *App) requestEdits(jobDescription, facts string, units []EditableUnit, e
 	if err != nil {
 		return nil, fmt.Errorf("load settings: %w", err)
 	}
-	apiKey, err := readAPIKey()
-	if err != nil {
-		return nil, err
-	}
-	config := openai.DefaultConfig(apiKey)
-	config.BaseURL = settings.BaseURL
-	client := openai.NewClientWithConfig(config)
-
 	input, err := json.Marshal(tailorInput{
 		JobDescription: jobDescription,
 		Facts:          facts,
@@ -157,24 +149,40 @@ omit units that do not need changes.`
 		systemMessage += "\n\n" + extraInstruction
 	}
 
-	ctx, cancel := context.WithTimeout(context.Background(), 60*time.Second)
+	ctx, cancel := context.WithTimeout(context.Background(), 2*time.Minute)
 	defer cancel()
-	response, err := client.CreateChatCompletion(ctx, openai.ChatCompletionRequest{
-		Model: settings.Model,
-		Messages: []openai.ChatCompletionMessage{
-			{Role: openai.ChatMessageRoleSystem, Content: systemMessage},
-			{Role: openai.ChatMessageRoleUser, Content: string(input)},
-		},
-		Temperature: 0.2,
-		MaxTokens:   1400,
-	})
+	var content string
+	if settings.Provider == "codex" {
+		content, err = runCodexEdits(ctx, settings.Model, systemMessage, input)
+	} else {
+		apiKey, keyErr := readAPIKey()
+		if keyErr != nil {
+			return nil, keyErr
+		}
+		config := openai.DefaultConfig(apiKey)
+		config.BaseURL = settings.BaseURL
+		client := openai.NewClientWithConfig(config)
+		response, requestErr := client.CreateChatCompletion(ctx, openai.ChatCompletionRequest{
+			Model: settings.Model,
+			Messages: []openai.ChatCompletionMessage{
+				{Role: openai.ChatMessageRoleSystem, Content: systemMessage},
+				{Role: openai.ChatMessageRoleUser, Content: string(input)},
+			},
+			Temperature: 0.2,
+			MaxTokens:   1400,
+		})
+		if requestErr != nil {
+			return nil, fmt.Errorf("tailoring request failed: %w", requestErr)
+		}
+		if len(response.Choices) == 0 {
+			return nil, fmt.Errorf("the model returned no response")
+		}
+		content = response.Choices[0].Message.Content
+	}
 	if err != nil {
-		return nil, fmt.Errorf("tailoring request failed: %w", err)
+		return nil, err
 	}
-	if len(response.Choices) == 0 {
-		return nil, fmt.Errorf("the model returned no response")
-	}
-	edits, err := parseEdits(response.Choices[0].Message.Content, units)
+	edits, err := parseEdits(content, units)
 	if err != nil {
 		return nil, err
 	}

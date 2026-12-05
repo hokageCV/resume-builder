@@ -1,63 +1,134 @@
 <script lang="ts">
   import { onDestroy, onMount } from 'svelte'
-  import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SaveSettings, Shorten, Tailor } from '../wailsjs/go/main/App.js'
+  import { ApplySelectedEdits, Compile, ExportSource, GetSettings, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
+  import { blankEducation, blankExperience, blankProject, blankResume, resumeToLatex, type ResumeData } from './resume'
 
-  let tex = `\\documentclass[letterpaper,11pt]{article}
-\\usepackage[margin=0.7in]{geometry}
-\\usepackage{enumitem}
-\\usepackage[hidelinks]{hyperref}
-\\newcommand{\\resumeItem}[1]{\\item #1}
-
-\\begin{document}
-\\begin{center}
-  {\\LARGE\\bfseries Your Name}\\\\
-  \\small your.email@example.com \\;|\\; City, Country
-\\end{center}
-
-\\section*{Summary}
-\\begin{itemize}[nosep]
-  \\item A concise professional summary grounded in your actual experience.
-\\end{itemize}
-
-\\section*{Experience}
-\\textbf{Role — Company} \\hfill 2024--Present
-\\begin{itemize}[nosep]
-  \\resumeItem{Add a concise accomplishment with a measurable result.}
-\\end{itemize}
-
-\\section*{Education}
-\\textbf{Degree — University} \\hfill 2020--2024
-
-\\end{document}
-`
-  let pdfUrl = ''
-  let compileLog = ''
-  let error = ''
-  let warning = ''
-  let errorTitle = 'Compilation failed'
-  let compiling = false
-  let tailoring = false
+  let resume: ResumeData = $state(blankResume())
+  const savedResume = typeof localStorage === 'undefined' ? null : localStorage.getItem('resume-tailor-manual-resume')
+  if (savedResume) {
+    try {
+      const parsed = JSON.parse(savedResume)
+      resume = {
+        ...blankResume(),
+        ...parsed,
+        experience: Array.isArray(parsed.experience)
+          ? parsed.experience.map((item: Partial<ResumeData['experience'][number]>) => ({ ...blankExperience(), ...item }))
+          : blankResume().experience,
+        projects: Array.isArray(parsed.projects)
+          ? parsed.projects.map((item: Partial<ResumeData['projects'][number]>) => ({ ...blankProject(), ...item }))
+          : blankResume().projects,
+        education: Array.isArray(parsed.education)
+          ? parsed.education.map((item: Partial<ResumeData['education'][number]>) => ({ ...blankEducation(), ...item }))
+          : blankResume().education,
+      }
+    } catch {
+      // Ignore invalid local draft data and start with an empty form.
+    }
+  } else {
+    resume = {
+      ...blankResume(),
+      name: 'Chaitanya Varu',
+      email: 'chaitanyavaru@gmail.com',
+      location: 'India',
+      website: 'www.chaitanyavaru.com',
+      linkedin: 'linkedin.com/in/chaitanya-varu',
+      github: 'github.com/hokageCV',
+      summary: 'Software engineer focused on performance optimization and background processing. Reduced production newsfeed response time from 12s to 3s and built an AI pipeline that converts voice recordings into structured survey responses, eliminating manual data entry.',
+      experience: [
+        { company: 'Makerble', companyURL: 'https://discover.makerble.com', stack: 'Ruby on Rails | PostgreSQL | Redis | JavaScript | Docker', title: 'Software Engineer II', dates: 'Feb 2025 - Jun 2026', bullets: ['Optimized the newsfeed by replacing full ActiveRecord object loads with targeted pluck queries, reducing response time from 12s to 3s and preventing production server overload.', 'Built a multi-stage background job pipeline that converted voice recordings into structured survey responses through transcription and AI summarization, eliminating manual data entry.', 'Led and mentored a team of 3 developers, improving onboarding, collaboration, and team efficiency.'] },
+        { company: 'Makerble', companyURL: 'https://discover.makerble.com', stack: '', title: 'Software Engineer I', dates: 'Mar 2024 - Jan 2025', bullets: ['Built a reusable request-cancellation mechanism using AbortController, preventing stale API responses when users changed filters.', 'Introduced automated code quality checks through git pre-commit hooks, saving 4–5 hours per week across the team.', 'Streamlined Postman API configuration updates with scripts, eliminating repetitive manual changes during local development.'] },
+        { company: 'Makerble', companyURL: 'https://discover.makerble.com', stack: '', title: 'Ruby on Rails Intern', dates: 'Sep 2023 - Feb 2024', bullets: ['Achieved a 40% improvement in search performance by optimizing data retrieval functions.', 'Developed a microservice for QR code generation and URL shortening, enabling branded and offline survey distribution.'] },
+      ],
+      projects: [
+        { name: 'Simple RSS', url: 'github.com/hokageCV/simple-rss', liveURL: 'simple-rss.chaitanyavaru.com', description: ['Built a self-hosted RSS reader with AI-powered summarization and read-later integration.', 'Designed an async summarization pipeline using RubyLLM, OpenAI, and GoodJob for non-blocking article summaries.', 'Integrated Raindrop.io to bookmark and organize articles for later reading.', 'Added OPML feed import/export, enabling users to migrate subscriptions between RSS readers.', 'Stack: Ruby on Rails | Hotwire | PostgreSQL'] },
+        { name: 'Pravah', url: 'github.com/hokageCV/pravah', liveURL: 'pravah.chaitanyavaru.com', description: ['Designed a habit-tracker with a goal-driven heatmap to visualize daily consistency.', 'Enabled collaborative habit tracking through user groups that encourage accountability.', 'Deployed on Cloudflare Workers for low-latency, globally distributed access.', 'Stack: React | Hono.js | SQLite'] },
+      ],
+      skills: 'Languages: JavaScript, TypeScript, Ruby\nFrameworks: Node.js, React, Ruby on Rails\nDatabase: PostgreSQL, SQLite\nDeveloper Tools: Redis, Git, Docker, Postman',
+      education: [{ school: 'Bhilai Institute of Technology', location: 'Durg', degree: 'B.Tech, Computer Science Engineering', dates: 'Jul 2019 - Jun 2023' }],
+    }
+  }
+  let tex = $state('')
+  let sourceMode = $state(false)
+  let pdfUrl = $state('')
+  let compileLog = $state('')
+  let error = $state('')
+  let warning = $state('')
+  let errorTitle = $state('Compilation failed')
+  let compiling = $state(false)
+  let tailoring = $state(false)
   let proposedEdits: main.UnitEdit[] = []
   let acceptedEditIDs = new Set<string>()
-  let repairAttempted = false
+  let repairAttempted = $state(false)
   let jobDescription = ''
   let facts = ''
-  let pageCount = 0
-  let pdfBase64 = ''
-  let company = ''
-  let role = ''
-  let exportMessage = ''
-  let settingsOpen = false
-  let settings = {
+  let pageCount = $state(0)
+  let pdfBase64 = $state('')
+  let company = $state('')
+  let role = $state('')
+  let exportMessage = $state('')
+  let settingsOpen = $state(false)
+  let settings = $state({
+    provider: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini',
     apiKeyConfigured: false,
+    codexLoggedIn: false,
+  })
+  let apiKey = $state('')
+  let clearAPIKey = $state(false)
+  let settingsMessage = $state('')
+  let settingsError = $state('')
+
+  function syncResume(): void {
+    tex = resumeToLatex(resume)
+    if (typeof localStorage !== 'undefined') localStorage.setItem('resume-tailor-manual-resume', JSON.stringify(resume))
   }
-  let apiKey = ''
-  let clearAPIKey = false
-  let settingsMessage = ''
-  let settingsError = ''
+
+  function addExperience(): void {
+    resume.experience = [...resume.experience, blankExperience()]
+    syncResume()
+  }
+
+  function addProject(): void {
+    resume.projects = [...resume.projects, blankProject()]
+    syncResume()
+  }
+
+  function addEducation(): void {
+    resume.education = [...resume.education, blankEducation()]
+    syncResume()
+  }
+
+  function removeExperience(index: number): void {
+    resume.experience = resume.experience.filter((_, i) => i !== index)
+    syncResume()
+  }
+
+  function removeProject(index: number): void {
+    resume.projects = resume.projects.filter((_, i) => i !== index)
+    syncResume()
+  }
+
+  function removeEducation(index: number): void {
+    resume.education = resume.education.filter((_, i) => i !== index)
+    syncResume()
+  }
+
+  function updateExperienceBullet(index: number, value: string): void {
+    resume.experience[index].bullets = value.split('\n')
+    syncResume()
+  }
+
+  function updateProjectDescription(index: number, value: string): void {
+    resume.projects[index].description = value.split('\n')
+    syncResume()
+  }
+
+  function editResumeField<T extends keyof ResumeData>(field: T, value: ResumeData[T]): void {
+    resume[field] = value
+    syncResume()
+  }
 
   async function compile(resetRepairAttempt = true): Promise<void> {
     if (compiling || !tex.trim()) return
@@ -181,7 +252,16 @@
   async function saveDraft(): Promise<void> {
     try {
       const saved = await SaveDraft(tex, pdfBase64, company, role)
-      exportMessage = saved ? `Saved ${saved}.{tex,pdf}` : ''
+      exportMessage = saved ? `Saved ${saved}.tex and ${saved}.pdf` : ''
+    } catch (cause) {
+      exportMessage = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  async function downloadPDF(): Promise<void> {
+    try {
+      const saved = await SavePDF(pdfBase64)
+      exportMessage = saved ? `PDF saved to ${saved}` : ''
     } catch (cause) {
       exportMessage = cause instanceof Error ? cause.message : String(cause)
     }
@@ -197,6 +277,7 @@
   }
 
   onMount(() => {
+    syncResume()
     void GetSettings().then((saved) => {
       settings = saved
     }).catch((cause) => {
@@ -232,6 +313,25 @@
       settingsError = cause instanceof Error ? cause.message : String(cause)
     }
   }
+
+  async function startCodexLogin(): Promise<void> {
+    settingsError = ''
+    try {
+      await StartCodexLogin()
+      settingsMessage = 'Codex sign-in started. Finish it in the browser, then check status here.'
+    } catch (cause) {
+      settingsError = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
+
+  async function checkCodexLogin(): Promise<void> {
+    try {
+      settings = await GetSettings()
+      settingsMessage = settings.codexLoggedIn ? 'Codex ChatGPT sign-in is ready.' : 'No ChatGPT sign-in found. Run codex login first.'
+    } catch (cause) {
+      settingsError = cause instanceof Error ? cause.message : String(cause)
+    }
+  }
 </script>
 
 <svelte:head>
@@ -258,19 +358,40 @@
         <div><span class="step">PREFERENCES</span><h2 id="settings-title">Model connection</h2></div>
         <button class="close-settings" aria-label="Close settings" onclick={() => settingsOpen = false}>×</button>
       </div>
-      <label for="base-url">API base URL</label>
-      <input id="base-url" bind:value={settings.baseUrl} autocomplete="url" />
+      <label for="provider">MODEL PROVIDER</label>
+      <select id="provider" bind:value={settings.provider} onchange={() => {
+        if (settings.provider === 'codex' && settings.model === 'gpt-4o-mini') settings.model = ''
+        else if (settings.provider === 'openai-compatible' && !settings.model) settings.model = 'gpt-4o-mini'
+      }}>
+        <option value="openai-compatible">OpenAI-compatible API</option>
+        <option value="codex">Codex CLI / ChatGPT sign-in</option>
+      </select>
+      {#if settings.provider === 'codex'}
+        <p class="settings-note">Uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex CLI and sign in with <code>codex login</code>.</p>
+        <p class:settings-success={settings.codexLoggedIn} class:settings-error={!settings.codexLoggedIn} role="status">
+          {settings.codexLoggedIn ? 'ChatGPT sign-in detected.' : 'ChatGPT sign-in not detected.'}
+        </p>
+        <div class="settings-actions">
+          <button class="settings-secondary" onclick={startCodexLogin}>Sign in with Codex</button>
+          <button class="settings-secondary" onclick={checkCodexLogin}>Check sign-in</button>
+        </div>
+      {:else}
+        <label for="base-url">API base URL</label>
+        <input id="base-url" bind:value={settings.baseUrl} autocomplete="url" />
+      {/if}
       <label for="model-name">Model</label>
-      <input id="model-name" bind:value={settings.model} autocomplete="off" />
-      <label for="api-key">API key <span>{settings.apiKeyConfigured ? 'KEY STORED IN KEYRING' : 'OPTIONAL FOR LOCAL MODELS'}</span></label>
-      <input id="api-key" bind:value={apiKey} type="password" autocomplete="new-password" placeholder={settings.apiKeyConfigured ? 'Leave blank to keep current key' : 'Enter API key'} />
-      {#if settings.apiKeyConfigured}
-        <label class="clear-key"><input type="checkbox" bind:checked={clearAPIKey} /> Remove saved API key</label>
+      <input id="model-name" bind:value={settings.model} autocomplete="off" placeholder={settings.provider === 'codex' ? 'Leave blank for Codex default' : ''} />
+      {#if settings.provider === 'openai-compatible'}
+        <label for="api-key">API key <span>{settings.apiKeyConfigured ? 'KEY STORED IN KEYRING' : 'OPTIONAL FOR LOCAL MODELS'}</span></label>
+        <input id="api-key" bind:value={apiKey} type="password" autocomplete="new-password" placeholder={settings.apiKeyConfigured ? 'Leave blank to keep current key' : 'Enter API key'} />
+        {#if settings.apiKeyConfigured}
+          <label class="clear-key"><input type="checkbox" bind:checked={clearAPIKey} /> Remove saved API key</label>
+        {/if}
       {/if}
       {#if settingsError}<p class="settings-error" role="alert">{settingsError}</p>{/if}
       {#if settingsMessage}<p class="settings-success" role="status">{settingsMessage}</p>{/if}
       <button class="compile-button save-settings" onclick={saveSettings}>Save settings <span aria-hidden="true">↗</span></button>
-      <p class="settings-note">The API key is stored in your OS keyring. Other preferences stay in your user config directory.</p>
+      <p class="settings-note">{settings.provider === 'codex' ? 'Authentication is managed by Codex CLI; this app does not read or store its OAuth tokens.' : 'The API key is stored in your OS keyring. Other preferences stay in your user config directory.'}</p>
     </dialog>
   {/if}
 
@@ -282,67 +403,99 @@
     <p class="intro-note">A quiet workspace for shaping and checking your resume. Nothing leaves this device unless you choose to.</p>
   </section>
 
-  <section class="targeting" aria-label="Tailoring inputs">
-    <div class="targeting-heading">
-      <div><span class="step">OPTIONAL / TAILORING</span><h2>Give this draft a target</h2></div>
-      <button class="tailor-button" onclick={tailorAndCompile} disabled={tailoring || compiling || !jobDescription.trim()}>
-        {#if tailoring}<span class="spinner"></span> Tailoring…{:else}Tailor + compile <span aria-hidden="true">↗</span>{/if}
-      </button>
-    </div>
-    <div class="targeting-fields">
-      <label for="job-description">JOB DESCRIPTION<textarea id="job-description" bind:value={jobDescription} placeholder="Paste the role description here…" spellcheck="true"></textarea></label>
-      <label for="facts">YOUR FACTS<textarea id="facts" bind:value={facts} placeholder="Skills, tools, experience, and results you can substantiate…" spellcheck="true"></textarea></label>
-    </div>
-    <div class="naming-fields">
-      <label>COMPANY <input bind:value={company} placeholder="Company" /></label>
-      <label>ROLE <input bind:value={role} placeholder="Role" /></label>
-    </div>
-    <p class="privacy-note">Tailoring sends only the job description, facts, and extracted editable text to the model endpoint in Settings. The LaTeX preamble and layout stay on this device.</p>
-  </section>
-
   <section class="workspace" aria-label="Resume editor and preview">
     <div class="editor-panel">
-      {#if proposedEdits.length}
-        <section class="edit-review" aria-label="Review proposed edits">
-          <div class="review-heading">
-            <div><span class="step">REVIEW / {proposedEdits.length} CHANGES</span><h2>Choose what to keep</h2></div>
-            <button class="compile-button" onclick={applyReviewedEdits} disabled={tailoring || compiling}>
-              Apply selected + compile
-            </button>
-          </div>
-          {#each proposedEdits as edit (edit.id)}
-            <label class="edit-card">
-              <input type="checkbox" checked={acceptedEditIDs.has(edit.id)} onchange={() => toggleEdit(edit.id)} />
-              <span class="edit-copy">
-                <span class="edit-id">{edit.id} · ORIGINAL</span><span class="edit-original">{edit.originalText}</span>
-                <span class="edit-id">PROPOSED</span><span class="edit-proposed">{edit.text}</span>
-              </span>
-            </label>
-          {/each}
-          <button class="review-reject" onclick={() => { proposedEdits = []; acceptedEditIDs = new Set() }}>Reject all</button>
-        </section>
-      {/if}
       <div class="panel-heading">
         <div>
-          <span class="step">01 / SOURCE</span>
-          <h2>LaTeX document</h2>
+          <span class="step">RESUME DETAILS</span>
+          <h2>Build your resume</h2>
         </div>
-        <span class="file-chip"><span class="file-dot"></span> main.tex</span>
-      </div>
-      <div class="source-actions">
-        <button onclick={copySource}>Copy .tex</button>
-        <button onclick={exportSource}>Export ZIP</button>
-        {#if pdfBase64}<button onclick={saveDraft}>Save .tex + PDF</button>{/if}
-      </div>
-      {#if exportMessage}<p class="export-message" role="status">{exportMessage}</p>{/if}
-      <label class="sr-only" for="tex-source">LaTeX source</label>
-      <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
-      <div class="editor-footer">
-        <span><kbd>⌘</kbd><kbd>S</kbd> to compile</span>
-        <button class="compile-button" onclick={() => compile()} disabled={compiling || tailoring || !tex.trim()}>
-          {#if compiling}<span class="spinner"></span> Compiling{:else}Compile PDF <span aria-hidden="true">↗</span>{/if}
+        <button class="source-toggle" onclick={() => { sourceMode = !sourceMode; if (!sourceMode) syncResume() }}>
+          {sourceMode ? 'Back to form' : 'Advanced source'}
         </button>
       </div>
+      {#if sourceMode}
+        <label class="sr-only" for="tex-source">LaTeX source</label>
+        <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
+      {:else}
+        <div class="form-scroll">
+          <section class="form-section">
+            <h3>Contact</h3>
+            <div class="form-grid">
+              <label>FULL NAME<input bind:value={resume.name} oninput={syncResume} placeholder="Your name" /></label>
+              <label>EMAIL<input type="text" inputmode="email" bind:value={resume.email} oninput={syncResume} placeholder="you@example.com" /></label>
+              <label>PHONE<input type="tel" bind:value={resume.phone} oninput={syncResume} placeholder="+1 555 123 4567" /></label>
+              <label>LOCATION<input bind:value={resume.location} oninput={syncResume} placeholder="City, Country" /></label>
+              <label>WEBSITE<input type="text" inputmode="url" bind:value={resume.website} oninput={syncResume} placeholder="yourwebsite.com" /></label>
+              <label>LINKEDIN<input type="text" inputmode="url" bind:value={resume.linkedin} oninput={syncResume} placeholder="linkedin.com/in/you" /></label>
+              <label>GITHUB<input type="text" inputmode="url" bind:value={resume.github} oninput={syncResume} placeholder="github.com/you" /></label>
+            </div>
+          </section>
+          <section class="form-section">
+            <h3>Professional summary</h3>
+            <label class="field-label">SUMMARY<textarea class="form-textarea" bind:value={resume.summary} oninput={syncResume} placeholder="A short overview of your strengths and experience."></textarea></label>
+          </section>
+          <section class="form-section">
+            <div class="section-title"><h3>Experience</h3><button class="add-button" onclick={addExperience}>+ Add experience</button></div>
+            {#each resume.experience as item, index}
+              <div class="entry-card">
+                <button class="remove-button" aria-label="Remove experience" onclick={() => removeExperience(index)}>Remove</button>
+                <div class="form-grid">
+                  <label>JOB TITLE<input bind:value={item.title} oninput={syncResume} placeholder="Software Engineer" /></label>
+                  <label>COMPANY<input bind:value={item.company} oninput={syncResume} placeholder="Company name" /></label>
+                  <label>COMPANY URL<input bind:value={item.companyURL} oninput={syncResume} placeholder="company.com" /></label>
+                  <label>STACK<input bind:value={item.stack} oninput={syncResume} placeholder="Tools and technologies" /></label>
+                  <label class="wide-field">DATES<input bind:value={item.dates} oninput={syncResume} placeholder="Jan 2024 – Present" /></label>
+                </div>
+                <label class="field-label">ACHIEVEMENTS <span class="field-hint">One bullet per line</span>
+                  <textarea class="form-textarea" value={item.bullets.join('\n')} oninput={(event) => updateExperienceBullet(index, event.currentTarget.value)} placeholder="Describe an impact or accomplishment."></textarea>
+                </label>
+              </div>
+            {/each}
+          </section>
+          <section class="form-section">
+            <div class="section-title"><h3>Projects</h3><button class="add-button" onclick={addProject}>+ Add project</button></div>
+            {#each resume.projects as item, index}
+              <div class="entry-card">
+                <button class="remove-button" aria-label="Remove project" onclick={() => removeProject(index)}>Remove</button>
+                <div class="form-grid">
+                  <label>PROJECT NAME<input bind:value={item.name} oninput={syncResume} placeholder="Project name" /></label>
+                  <label>URL<input type="text" inputmode="url" bind:value={item.url} oninput={syncResume} placeholder="github.com/you/project" /></label>
+                  <label>LIVE URL<input type="text" inputmode="url" bind:value={item.liveURL} oninput={syncResume} placeholder="project.example.com" /></label>
+                </div>
+                <label class="field-label">DETAILS <span class="field-hint">One bullet per line</span>
+                  <textarea class="form-textarea" value={item.description.join('\n')} oninput={(event) => updateProjectDescription(index, event.currentTarget.value)} placeholder="What did you build?"></textarea>
+                </label>
+              </div>
+            {/each}
+          </section>
+          <section class="form-section">
+            <h3>Skills</h3>
+            <label class="field-label">SKILLS<textarea class="form-textarea" bind:value={resume.skills} oninput={syncResume} placeholder="Languages, frameworks, tools, and technologies"></textarea></label>
+          </section>
+          <section class="form-section">
+            <div class="section-title"><h3>Education</h3><button class="add-button" onclick={addEducation}>+ Add education</button></div>
+            {#each resume.education as item, index}
+              <div class="entry-card compact-entry">
+                <button class="remove-button" aria-label="Remove education" onclick={() => removeEducation(index)}>Remove</button>
+                <div class="form-grid">
+                  <label>SCHOOL<input bind:value={item.school} oninput={syncResume} placeholder="University or institution" /></label>
+                  <label>DEGREE<input bind:value={item.degree} oninput={syncResume} placeholder="Degree, field of study" /></label>
+                  <label>LOCATION<input bind:value={item.location} oninput={syncResume} placeholder="City, Country" /></label>
+                  <label class="wide-field">DATES<input bind:value={item.dates} oninput={syncResume} placeholder="2019 – 2023" /></label>
+                </div>
+              </div>
+            {/each}
+          </section>
+        </div>
+      {/if}
+      <div class="editor-footer">
+        <span><kbd>⌘</kbd><kbd>S</kbd> to create PDF</span>
+        <button class="compile-button" onclick={() => compile()} disabled={compiling || !tex.trim()}>
+          {#if compiling}<span class="spinner"></span> Creating PDF{:else}Create PDF <span aria-hidden="true">↗</span>{/if}
+        </button>
+      </div>
+      <p class="local-save-note">Your form is saved locally in this browser. Download PDF saves the compiled file to Downloads.</p>
     </div>
 
     <div class="preview-panel">
@@ -353,6 +506,12 @@
         </div>
       {#if pageCount > 0}<span class:over-limit={pageCount > 1} class="page-count">{pageCount} {pageCount === 1 ? 'PAGE' : 'PAGES'}</span>{/if}
       </div>
+      <div class="source-actions export-actions">
+        <button onclick={copySource}>Copy .tex</button>
+        <button onclick={exportSource}>Export .tex ZIP</button>
+        {#if pdfBase64}<button onclick={downloadPDF}>Download PDF</button><button onclick={saveDraft}>Save .tex + PDF</button>{/if}
+      </div>
+      {#if exportMessage}<p class="export-message" role="status">{exportMessage}</p>{/if}
       {#if warning}<p class="page-warning" role="status">{warning}</p>{/if}
       {#if pdfUrl}
         <iframe class="pdf-frame" title="Compiled resume PDF preview" src={pdfUrl}></iframe>

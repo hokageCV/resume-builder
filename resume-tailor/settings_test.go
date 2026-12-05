@@ -15,6 +15,18 @@ func TestReadSettingsDefaultsWhenMissing(t *testing.T) {
 	if settings.BaseURL != "https://api.openai.com/v1" || settings.Model != "gpt-4o-mini" {
 		t.Fatalf("unexpected defaults: %#v", settings)
 	}
+	if settings.Provider != "openai-compatible" {
+		t.Fatalf("unexpected default provider: %q", settings.Provider)
+	}
+}
+
+func TestCodexSettingsDoNotRequireAnAPIBaseURL(t *testing.T) {
+	if err := validateSettings(Settings{Provider: "codex", Model: "gpt-5.4"}); err != nil {
+		t.Fatal(err)
+	}
+	if err := validateSettings(Settings{Provider: "codex"}); err != nil {
+		t.Fatalf("Codex CLI should be allowed to choose its default model: %v", err)
+	}
 }
 
 func TestWriteSettingsStoresOnlyNonSecretValues(t *testing.T) {

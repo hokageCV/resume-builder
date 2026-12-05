@@ -22,28 +22,41 @@ type App struct {
 }
 
 func (a *App) SaveDraft(tex, pdfBase64, company, role string) (string, error) {
-	if a.ctx == nil {
-		return "", fmt.Errorf("desktop file dialog is unavailable")
-	}
 	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
 	if err != nil {
 		return "", fmt.Errorf("decode PDF: %w", err)
 	}
-	dir, err := runtime.OpenDirectoryDialog(a.ctx, runtime.OpenDialogOptions{Title: "Choose where to save your resume"})
+	downloads, err := downloadsDir()
 	if err != nil {
 		return "", err
 	}
-	if dir == "" {
-		return "", nil
-	}
 	stem := outputStem(company, role)
-	if err := os.WriteFile(filepath.Join(dir, stem+".tex"), []byte(tex), 0o600); err != nil {
+	pdfPath := filepath.Join(downloads, stem+".pdf")
+	if err := os.WriteFile(pdfPath, pdf, 0o600); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(dir, stem+".pdf"), pdf, 0o600); err != nil {
+	if err := os.WriteFile(filepath.Join(downloads, stem+".tex"), []byte(tex), 0o600); err != nil {
+		_ = os.Remove(pdfPath)
 		return "", err
 	}
-	return filepath.Join(dir, stem), nil
+	return pdfPath, nil
+}
+
+func (a *App) SavePDF(pdfBase64 string) (string, error) {
+	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
+	if err != nil {
+		return "", fmt.Errorf("decode PDF: %w", err)
+	}
+	downloads, err := downloadsDir()
+	if err != nil {
+		return "", err
+	}
+	filename := "Resume_" + time.Now().Format("2006-01-02_150405") + ".pdf"
+	path := filepath.Join(downloads, filename)
+	if err := os.WriteFile(path, pdf, 0o600); err != nil {
+		return "", err
+	}
+	return path, nil
 }
 
 func (a *App) ExportSource(tex string) (string, error) {
@@ -82,6 +95,18 @@ func (a *App) ExportSource(tex string) (string, error) {
 		return "", fileErr
 	}
 	return path, nil
+}
+
+func downloadsDir() (string, error) {
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", fmt.Errorf("find home directory: %w", err)
+	}
+	dir := filepath.Join(home, "Downloads")
+	if err := os.MkdirAll(dir, 0o700); err != nil {
+		return "", fmt.Errorf("create Downloads directory: %w", err)
+	}
+	return dir, nil
 }
 
 func outputStem(company, role string) string {
