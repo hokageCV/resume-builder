@@ -740,7 +740,6 @@
   {#if activeView === 'matcher'}
     <section class="matcher-view" aria-labelledby="matcher-title">
       <div class="matcher-intro">
-        <span class="step">ROLE ALIGNMENT / 01</span>
         <h1 id="matcher-title">JD <em>Matcher</em></h1>
         <p>Compare a saved resume with a role. Review every suggested change before creating a tailored variant.</p>
       </div>
