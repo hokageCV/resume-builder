@@ -265,6 +265,33 @@
     return units
   }
 
+  function resumeMatchContext(data: ResumeData): string {
+    const header = [
+      data.name && `Name: ${data.name}`,
+      data.email && `Email: ${data.email}`,
+      data.phone && `Phone: ${data.phone}`,
+      data.location && `Location: ${data.location}`,
+      data.website && `Website: ${data.website}`,
+      data.linkedin && `LinkedIn: ${data.linkedin}`,
+      data.github && `GitHub: ${data.github}`,
+    ].filter(Boolean)
+    const companyLinks = data.experience
+      .filter((item) => item.companyURL.trim())
+      .map((item) => `${item.company || 'Employer'} website: ${item.companyURL}`)
+    const projectLinks = data.projects.flatMap((item, index) => {
+      const links = [
+        item.url && `Source code: ${item.url}`,
+        item.liveURL && `Live site: ${item.liveURL}`,
+      ].filter(Boolean)
+      return links.length ? [`${item.name || `Project ${index + 1}`} — ${links.join('; ')}`] : []
+    })
+    return [
+      header.length ? `Header and contact details:\n${header.join('\n')}` : '',
+      companyLinks.length ? `Experience links:\n${companyLinks.join('\n')}` : '',
+      projectLinks.length ? `Project links:\n${projectLinks.join('\n')}` : '',
+    ].filter(Boolean).join('\n\n')
+  }
+
   function runMatch(): void {
     if (matcherLoading || !matcherJobDescription.trim()) return
     const selected = variants.find((variant) => variant.id === matcherVariantId)
@@ -278,6 +305,7 @@
       matcherJobDescription,
       matcherCustomInstructions,
       matcherPositioningNotes,
+      resumeMatchContext(selected.data),
       resumeMatchUnits(selected.data),
     ).then((result) => {
       if (result.error) {
@@ -799,7 +827,7 @@
           </select>
           <label for="matcher-jd">JOB DESCRIPTION</label>
           <textarea id="matcher-jd" class="jd-input" bind:value={matcherJobDescription} oninput={invalidateMatcherReview} placeholder="Paste the full job description, including responsibilities and requirements."></textarea>
-          <p class="privacy-note">The job description, resume summary, skills, achievements, project details, and any guidance you enter are sent to your configured model.</p>
+          <p class="privacy-note">The job description, header/contact details, resume links, summary, skills, achievements, project details, and any guidance you enter are sent to your configured model.</p>
           <button class="compile-button matcher-submit" onclick={runMatch} disabled={matcherLoading || !matcherJobDescription.trim()}>
             {#if matcherLoading}<span class="spinner"></span> Reviewing role{:else}Review match <span aria-hidden="true">↗</span>{/if}
           </button>

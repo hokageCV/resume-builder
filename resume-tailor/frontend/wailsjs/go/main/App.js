@@ -18,8 +18,8 @@ export function GetSettings() {
   return window['go']['main']['App']['GetSettings']();
 }
 
-export function MatchJobDescription(arg1, arg2, arg3, arg4) {
-  return window['go']['main']['App']['MatchJobDescription'](arg1, arg2, arg3, arg4);
+export function MatchJobDescription(arg1, arg2, arg3, arg4, arg5) {
+  return window['go']['main']['App']['MatchJobDescription'](arg1, arg2, arg3, arg4, arg5);
 }
 
 export function RepairCompile(arg1, arg2, arg3) {

@@ -31,8 +31,9 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   itself and that guidance are not saved.
 - Accepting selected suggestions creates a new resume variant named for the
   company. The source variant is left unchanged. The matcher sends the job
-  description, resume summary, skills, achievements, project details, and any
-  guidance you entered to the configured model.
+  description, header/contact text, resume links, summary, skills, achievements,
+  project details, and any guidance you entered to the configured model. Link
+  context is sent as plain text; PDF icon glyphs and LaTeX markup are excluded.
 
 ## Requirements
 
