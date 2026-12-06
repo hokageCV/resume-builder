@@ -72,10 +72,12 @@ export function resumeToLatex(data: ResumeData): string {
 \usepackage[hidelinks]{hyperref}
 \usepackage{ifthen}
 \usepackage{tabularx}
+\usepackage{graphicx}
 \usepackage[T1]{fontenc}
 \usepackage{lmodern}
 \usepackage{fontspec}
 \newfontfamily\resumeicons{FontAwesome}
+\usepackage{accsupp}
 \usepackage{xcolor}
 \definecolor{softblue}{RGB}{70,130,180}
 \definecolor{mainHeading}{HTML}{f3622b}
@@ -93,6 +95,13 @@ export function resumeToLatex(data: ResumeData): string {
 \newcommand{\resumeProjectHeading}[2]{\item\begin{tabular*}{0.97\textwidth}{l@{\extracolsep{\fill}}r}#1 & #2\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeSubheading}[4]{\vspace{-2pt}\item\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\textbf{#1} & #2\\\textit{\small#3} & \textit{\small #4}\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeCompanyHeading}[2]{\vspace{-2pt}\item\textbf{#1}\\[1pt]{\footnotesize #2}\vspace{3pt}}
+\newcommand{\resumeIconText}[2]{\BeginAccSupp{method=escape,ActualText={#2}}#1\EndAccSupp{}}
+\newcommand{\resumeHiddenText}[1]{\makebox[0pt][r]{\textcolor{white}{#1}}}
+\newlength{\resumeLabelWidth}
+\newlength{\resumeURLHeight}
+\newlength{\resumeURLDepth}
+% Keep extraction text out of view and out of the visible text flow.
+\newcommand{\resumeHiddenURL}[2]{\begingroup\settowidth{\resumeLabelWidth}{\scriptsize #2}\settoheight{\resumeURLHeight}{\scriptsize #1}\settodepth{\resumeURLDepth}{\scriptsize #1}\addtolength{\resumeURLHeight}{\resumeURLDepth}\resizebox*{\resumeLabelWidth}{\resumeURLHeight}{\textcolor{white}{\scriptsize #1}}\hspace{-\resumeLabelWidth}\endgroup}
 \renewcommand\labelitemii{{\small\textbullet}}
 \pagenumbering{gobble}
 \raggedbottom
@@ -100,19 +109,10 @@ export function resumeToLatex(data: ResumeData): string {
 \begin{document}`,
   ]
 
-  const contact: string[] = []
-  if (data.email) contact.push(String.raw`\href{mailto:${line(data.email)}}{${line(data.email)}}`)
-  if (data.phone) contact.push(line(data.phone))
-  if (data.location) contact.push(line(data.location))
-  const links: string[] = []
-  if (data.website) links.push(String.raw`\href{${safeURL(data.website)}}{${line(data.website)}}`)
-  if (data.linkedin) links.push(String.raw`\href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`)
-  if (data.github) links.push(String.raw`\href{${safeURL(data.github)}}{${line(data.github)}}`)
-
   const contactDetails = [
-    data.email && String.raw`{\resumeicons\char"F003}\ \href{mailto:${line(data.email)}}{${line(data.email)}}`,
-    data.phone && String.raw`{\resumeicons\char"F095}\ ${line(data.phone)}`,
-    data.location && String.raw`{\resumeicons\char"F041}\ ${line(data.location)}`,
+    data.email && String.raw`\resumeIconText{{\resumeicons\char"F0E0}}{}\resumeHiddenText{Email: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F0E0}}{}}\ \href{mailto:${line(data.email)}}{${line(data.email)}}`,
+    data.phone && String.raw`\resumeIconText{{\resumeicons\char"F095}}{}\resumeHiddenText{Phone: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F095}}{}}\ ${line(data.phone)}`,
+    data.location && String.raw`\resumeIconText{{\resumeicons\char"F041}}{}\resumeHiddenText{Location: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F041}}{}}\ ${line(data.location)}`,
   ].filter(Boolean).join(String.raw`\quad `)
   const leftHeader = [
     String.raw`\textbf{\Huge ${line(data.name) || 'Your Name'}} \\[6pt]`,
@@ -120,9 +120,9 @@ export function resumeToLatex(data: ResumeData): string {
     contactDetails,
   ].filter(Boolean).join('\n')
   const rightHeader = [
-    data.website && String.raw`{\resumeicons\char"F109}\ \href{${safeURL(data.website)}}{${line(data.website)}}`,
-    data.linkedin && String.raw`{\resumeicons\char"F08C}\ \href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
-    data.github && String.raw`{\resumeicons\char"F09B}\ \href{${safeURL(data.github)}}{${line(data.github)}}`,
+    data.website && String.raw`\resumeIconText{{\resumeicons\char"F109}}{}\resumeHiddenText{Website: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F109}}{}}\ \href{${safeURL(data.website)}}{${line(data.website)}}`,
+    data.linkedin && String.raw`\resumeIconText{{\resumeicons\char"F08C}}{}\resumeHiddenText{LinkedIn: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F08C}}{}}\ \href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
+    data.github && String.raw`\resumeIconText{{\resumeicons\char"F09B}}{}\resumeHiddenText{GitHub: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F09B}}{}}\ \href{${safeURL(data.github)}}{${line(data.github)}}`,
   ].filter(Boolean).join(String.raw`\\[4pt]`)
   sections.push(String.raw`\noindent\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}l@{}}
 \begin{tabular}[t]{l}
@@ -176,8 +176,8 @@ ${rightHeader}
     .flatMap((item) => {
       const title = [
         item.name && String.raw`\textbf{${line(item.name)}}`,
-        item.url && String.raw`{\scriptsize ~\textbar~\textcolor{softblue}{\href{${safeURL(item.url)}}{Source Code}}}`,
-        item.liveURL && String.raw`{\scriptsize ~\textbar~\textcolor{softblue}{\href{${safeURL(item.liveURL)}}{Live Link}}}`,
+        item.url && String.raw`{\scriptsize ~\textbar~\textcolor{softblue}{\href{${safeURL(item.url)}}{\resumeHiddenURL{[${line(item.url)}]}{Source Code}\resumeIconText{Source Code}{}}}}`,
+        item.liveURL && String.raw`{\scriptsize ~\textbar~\textcolor{softblue}{\href{${safeURL(item.liveURL)}}{\resumeHiddenURL{[${line(item.liveURL)}]}{Live Link}\resumeIconText{Live Link}{}}}}`,
       ].filter(Boolean).join('')
       return [
         String.raw`\resumeProjectHeading{${title}}{}`,

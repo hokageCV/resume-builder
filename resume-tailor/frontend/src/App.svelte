@@ -749,7 +749,7 @@
         </div>
         <label for="default-resume-name">DEFAULT RESUME NAME</label>
         <input id="default-resume-name" bind:value={settings.defaultResumeName} maxlength="80" placeholder="Resume" />
-        <p class="settings-export-note">Used immediately for PDF, LaTeX, and ZIP exports. Save settings to keep this name for future launches; it is independent of your in-app variant name.</p>
+        <p class="settings-export-note">Independent of your resume variant name.</p>
         <label class="timestamp-setting"><input type="checkbox" bind:checked={settings.includeTimestamp} /> Include timestamp in exported filenames</label>
       </section>
       <section class="settings-section" aria-labelledby="model-settings-title">
