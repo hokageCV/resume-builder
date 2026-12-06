@@ -750,11 +750,11 @@
             <summary>Prompt & positioning <span>OPTIONAL</span></summary>
             <div class="matcher-guidance-fields">
               <label for="matcher-instructions">ADDITIONAL SYSTEM PROMPT
-                <textarea id="matcher-instructions" bind:value={matcherCustomInstructions} oninput={invalidateMatcherReview} placeholder="Add criteria or instructions for how the matcher should evaluate this role."></textarea>
+                <textarea id="matcher-instructions" use:autoSize={matcherCustomInstructions} bind:value={matcherCustomInstructions} oninput={invalidateMatcherReview} placeholder="Add criteria or instructions for how the matcher should evaluate this role."></textarea>
                 <small>Used alongside the app’s fixed review and factuality rules.</small>
               </label>
               <label for="matcher-positioning">YOUR POSITIONING NOTES
-                <textarea id="matcher-positioning" bind:value={matcherPositioningNotes} oninput={invalidateMatcherReview} placeholder="How should your experience be positioned? What matters most for this application?"></textarea>
+                <textarea id="matcher-positioning" use:autoSize={matcherPositioningNotes} bind:value={matcherPositioningNotes} oninput={invalidateMatcherReview} placeholder="How should your experience be positioned? What matters most for this application?"></textarea>
                 <small>Personal context for this review, such as priorities, constraints, or relevant details not yet on the resume.</small>
               </label>
             </div>

@@ -22,6 +22,14 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   source. ZIP export currently contains `main.tex` only; multi-file projects
   and bundling `.cls` files/assets require project import, which is not yet
   supported.
+- Use **JD Matcher** to compare a saved resume variant with a job description.
+  The review includes a fit score, strengths, gaps, and optional resume edits.
+  Prompt and positioning guidance can be added for each review; the review
+  itself and that guidance are not saved.
+- Accepting selected suggestions creates a new resume variant named for the
+  company. The source variant is left unchanged. The matcher sends the job
+  description, resume summary, skills, achievements, project details, and any
+  guidance you entered to the configured model.
 
 ## Requirements
 
@@ -47,5 +55,6 @@ External assets and multi-file projects are not supported yet.
 ## Build
 
 ```sh
+cd resume-tailor
 PATH="$HOME/go/bin:$PATH" wails build -tags webkit2_41
 ```
