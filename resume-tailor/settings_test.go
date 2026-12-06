@@ -15,6 +15,12 @@ func TestReadSettingsDefaultsWhenMissing(t *testing.T) {
 	if settings.BaseURL != "https://api.openai.com/v1" || settings.Model != "gpt-4o-mini" {
 		t.Fatalf("unexpected defaults: %#v", settings)
 	}
+	if settings.DefaultResumeName != "Resume" {
+		t.Fatalf("unexpected default export name: %q", settings.DefaultResumeName)
+	}
+	if settings.IncludeTimestamp {
+		t.Fatal("timestamp should be disabled by default")
+	}
 	if settings.Provider != "openai-compatible" {
 		t.Fatalf("unexpected default provider: %q", settings.Provider)
 	}
@@ -32,9 +38,11 @@ func TestCodexSettingsDoNotRequireAnAPIBaseURL(t *testing.T) {
 func TestWriteSettingsStoresOnlyNonSecretValues(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config", "settings.json")
 	settings := Settings{
-		BaseURL:          " http://localhost:11434/v1/ ",
-		Model:            " local-model ",
-		APIKeyConfigured: true,
+		BaseURL:           " http://localhost:11434/v1/ ",
+		Model:             " local-model ",
+		DefaultResumeName: "  Backend Resume  ",
+		IncludeTimestamp:  true,
+		APIKeyConfigured:  true,
 	}
 	if err := writeSettings(path, settings); err != nil {
 		t.Fatal(err)
@@ -51,7 +59,7 @@ func TestWriteSettingsStoresOnlyNonSecretValues(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if loaded.BaseURL != "http://localhost:11434/v1" || loaded.Model != "local-model" {
+	if loaded.BaseURL != "http://localhost:11434/v1" || loaded.Model != "local-model" || loaded.DefaultResumeName != "Backend Resume" || !loaded.IncludeTimestamp {
 		t.Fatalf("unexpected persisted settings: %#v", loaded)
 	}
 	info, err := os.Stat(path)

@@ -75,14 +75,13 @@ button, textarea { font: inherit; }
 }
 
 .wordmark-light { color: var(--acid); padding: 0 2px; }
-.local-status, .step, .file-chip, .page-count {
+.step, .file-chip, .page-count {
   font-family: var(--mono);
   font-size: 10px;
   letter-spacing: .08em;
 }
 
-.local-status { display: flex; align-items: center; gap: 8px; color: var(--text-soft); }
-.local-status span, .file-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
+.file-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--green); }
 .topbar-actions { display: flex; align-items: center; gap: 22px; }
 .primary-nav { display: flex; align-items: center; gap: 5px; height: 100%; }
 .primary-nav button { height: 100%; padding: 0 14px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--text-soft); font: 12px 'Nunito', sans-serif; cursor: pointer; }
@@ -116,6 +115,9 @@ button, textarea { font: inherit; }
 .settings-panel > input:focus { border-color: var(--accent); }
 .settings-panel input::placeholder { color: var(--placeholder); opacity: .4; }
 .settings-panel .clear-key { justify-content: start; align-items: center; gap: 8px; color: var(--text-soft); }
+.settings-panel .timestamp-setting { justify-content: start; align-items: center; gap: 9px; margin-top: 12px; color: var(--text-soft); font-size: 13px; }
+.timestamp-setting input { accent-color: var(--teal); }
+.settings-export-note { margin: -6px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.55; }
 .clear-key input { accent-color: var(--acid); }
 .settings-error, .settings-success { margin: 12px 0 0; font-size: 12px; }
 .settings-error { color: var(--red); }
@@ -329,8 +331,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
   .shell { padding: 0 18px; }
   .topbar { height: 64px; }
   .topbar-actions { gap: 14px; }
-  .local-status { font-size: 0; gap: 0; }
-  .local-status span { width: 7px; height: 7px; }
   .targeting-fields { grid-template-columns: 1fr; }
   .targeting-heading { align-items: start; gap: 12px; flex-direction: column; }
   .panel-heading { padding: 15px 16px; }
@@ -447,7 +447,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, select:focus-visible
 }
 
 @media (max-width: 480px) {
-  .local-status { display: none; }
   .wordmark { gap: 7px; font-size: 12px; }
   .primary-nav button { padding: 0 6px; font-size: 10px; }
   .match-signals { grid-template-columns: 1fr; }

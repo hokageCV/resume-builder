@@ -9,6 +9,9 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   section. The preamble and other document structure are not sent to the model.
 - Configure an OpenAI-compatible endpoint in Settings. API keys go in the OS
   keyring; the endpoint, model, and settings stay in the user config directory.
+  Set a separate default export filename there, with an optional timestamp.
+  When timestamps are off, repeated exports use a numbered suffix rather than
+  overwriting an existing file.
 - Alternatively, select **Codex CLI / ChatGPT sign-in**. This invokes the
   installed Codex CLI with read-only sandboxing and ephemeral sessions; sign-in
   is managed by Codex (`codex login`), and this app does not read OAuth tokens.

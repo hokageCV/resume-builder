@@ -101,6 +101,8 @@ export namespace main {
 	    provider: string;
 	    baseUrl: string;
 	    model: string;
+	    defaultResumeName: string;
+	    includeTimestamp: boolean;
 	    apiKeyConfigured: boolean;
 	    codexLoggedIn: boolean;
 
@@ -113,6 +115,8 @@ export namespace main {
 	        this.provider = source["provider"];
 	        this.baseUrl = source["baseUrl"];
 	        this.model = source["model"];
+	        this.defaultResumeName = source["defaultResumeName"];
+	        this.includeTimestamp = source["includeTimestamp"];
 	        this.apiKeyConfigured = source["apiKeyConfigured"];
 	        this.codexLoggedIn = source["codexLoggedIn"];
 	    }

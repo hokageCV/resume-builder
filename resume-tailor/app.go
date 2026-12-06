@@ -21,25 +21,30 @@ type App struct {
 	ctx context.Context
 }
 
-func (a *App) SaveDraft(tex, pdfBase64, company, role string) (string, error) {
+func (a *App) SaveDraft(tex, pdfBase64 string) (string, error) {
 	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
 	if err != nil {
 		return "", fmt.Errorf("decode PDF: %w", err)
+	}
+	settings, err := configuredExportSettings()
+	if err != nil {
+		return "", err
 	}
 	downloads, err := downloadsDir()
 	if err != nil {
 		return "", err
 	}
-	stem := outputStem(company, role)
-	pdfPath := filepath.Join(downloads, stem+".pdf")
+	stem := uniqueOutputStem(downloads, outputStem(settings.DefaultResumeName, settings.IncludeTimestamp), ".pdf", ".tex")
+	basePath := filepath.Join(downloads, stem)
+	pdfPath := basePath + ".pdf"
 	if err := os.WriteFile(pdfPath, pdf, 0o600); err != nil {
 		return "", err
 	}
-	if err := os.WriteFile(filepath.Join(downloads, stem+".tex"), []byte(tex), 0o600); err != nil {
+	if err := os.WriteFile(basePath+".tex", []byte(tex), 0o600); err != nil {
 		_ = os.Remove(pdfPath)
 		return "", err
 	}
-	return pdfPath, nil
+	return basePath, nil
 }
 
 func (a *App) SavePDF(pdfBase64 string) (string, error) {
@@ -47,12 +52,16 @@ func (a *App) SavePDF(pdfBase64 string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("decode PDF: %w", err)
 	}
+	settings, err := configuredExportSettings()
+	if err != nil {
+		return "", err
+	}
 	downloads, err := downloadsDir()
 	if err != nil {
 		return "", err
 	}
-	filename := "Resume_" + time.Now().Format("2006-01-02_150405") + ".pdf"
-	path := filepath.Join(downloads, filename)
+	stem := uniqueOutputStem(downloads, outputStem(settings.DefaultResumeName, settings.IncludeTimestamp), ".pdf")
+	path := filepath.Join(downloads, stem+".pdf")
 	if err := os.WriteFile(path, pdf, 0o600); err != nil {
 		return "", err
 	}
@@ -63,9 +72,13 @@ func (a *App) ExportSource(tex string) (string, error) {
 	if a.ctx == nil {
 		return "", fmt.Errorf("desktop file dialog is unavailable")
 	}
+	settings, err := configuredExportSettings()
+	if err != nil {
+		return "", err
+	}
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Export LaTeX source",
-		DefaultFilename: "resume-source.zip",
+		DefaultFilename: outputStem(settings.DefaultResumeName, settings.IncludeTimestamp) + ".zip",
 		Filters:         []runtime.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
 	})
 	if err != nil || path == "" {
@@ -97,6 +110,18 @@ func (a *App) ExportSource(tex string) (string, error) {
 	return path, nil
 }
 
+func configuredExportSettings() (Settings, error) {
+	path, err := settingsPath()
+	if err != nil {
+		return Settings{}, err
+	}
+	settings, err := readSettings(path)
+	if err != nil {
+		return Settings{}, fmt.Errorf("load export filename setting: %w", err)
+	}
+	return settings, nil
+}
+
 func downloadsDir() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
@@ -109,7 +134,7 @@ func downloadsDir() (string, error) {
 	return dir, nil
 }
 
-func outputStem(company, role string) string {
+func outputStem(resumeName string, includeTimestamp bool) string {
 	clean := func(value string) string {
 		var b strings.Builder
 		lastUnderscore := false
@@ -124,11 +149,37 @@ func outputStem(company, role string) string {
 		}
 		return strings.Trim(b.String(), "_")
 	}
-	stem := strings.Trim(strings.Join([]string{clean(company), clean(role)}, "_"), "_")
+	stem := clean(resumeName)
 	if stem == "" {
 		stem = "Resume"
 	}
-	return stem + "_" + time.Now().Format("2006-01-02")
+	if includeTimestamp {
+		stem += "_" + time.Now().Format("2006-01-02_150405")
+	}
+	return stem
+}
+
+func uniqueOutputStem(dir, stem string, extensions ...string) string {
+	for suffix := 1; ; suffix++ {
+		candidate := stem
+		if suffix > 1 {
+			candidate = fmt.Sprintf("%s_%d", stem, suffix)
+		}
+		exists := false
+		for _, extension := range extensions {
+			_, err := os.Stat(filepath.Join(dir, candidate+extension))
+			if err == nil {
+				exists = true
+				break
+			}
+			if !os.IsNotExist(err) {
+				return candidate
+			}
+		}
+		if !exists {
+			return candidate
+		}
+	}
 }
 
 // NewApp creates a new App application struct

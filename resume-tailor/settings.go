@@ -18,24 +18,29 @@ const (
 )
 
 type Settings struct {
-	Provider         string `json:"provider"`
-	BaseURL          string `json:"baseUrl"`
-	Model            string `json:"model"`
-	APIKeyConfigured bool   `json:"apiKeyConfigured"`
-	CodexLoggedIn    bool   `json:"codexLoggedIn"`
+	Provider          string `json:"provider"`
+	BaseURL           string `json:"baseUrl"`
+	Model             string `json:"model"`
+	DefaultResumeName string `json:"defaultResumeName"`
+	IncludeTimestamp  bool   `json:"includeTimestamp"`
+	APIKeyConfigured  bool   `json:"apiKeyConfigured"`
+	CodexLoggedIn     bool   `json:"codexLoggedIn"`
 }
 
 type savedSettings struct {
-	Provider string `json:"provider"`
-	BaseURL  string `json:"baseUrl"`
-	Model    string `json:"model"`
+	Provider          string `json:"provider"`
+	BaseURL           string `json:"baseUrl"`
+	Model             string `json:"model"`
+	DefaultResumeName string `json:"defaultResumeName"`
+	IncludeTimestamp  bool   `json:"includeTimestamp"`
 }
 
 func defaultSettings() Settings {
 	return Settings{
-		Provider: "openai-compatible",
-		BaseURL:  "https://api.openai.com/v1",
-		Model:    "gpt-4o-mini",
+		Provider:          "openai-compatible",
+		BaseURL:           "https://api.openai.com/v1",
+		Model:             "gpt-4o-mini",
+		DefaultResumeName: "Resume",
 	}
 }
 
@@ -71,6 +76,10 @@ func readSettings(path string) (Settings, error) {
 	} else if saved.Provider == "codex" {
 		settings.Model = ""
 	}
+	if strings.TrimSpace(saved.DefaultResumeName) != "" {
+		settings.DefaultResumeName = strings.TrimSpace(saved.DefaultResumeName)
+	}
+	settings.IncludeTimestamp = saved.IncludeTimestamp
 	return settings, nil
 }
 
@@ -79,9 +88,11 @@ func writeSettings(path string, settings Settings) error {
 		return err
 	}
 	data, err := json.MarshalIndent(savedSettings{
-		Provider: settings.Provider,
-		BaseURL:  strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/"),
-		Model:    strings.TrimSpace(settings.Model),
+		Provider:          settings.Provider,
+		BaseURL:           strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/"),
+		Model:             strings.TrimSpace(settings.Model),
+		DefaultResumeName: strings.TrimSpace(settings.DefaultResumeName),
+		IncludeTimestamp:  settings.IncludeTimestamp,
 	}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode settings: %w", err)
@@ -154,6 +165,10 @@ func (a *App) SaveSettings(settings Settings, apiKey string, clearAPIKey bool) e
 	}
 	settings.BaseURL = strings.TrimRight(strings.TrimSpace(settings.BaseURL), "/")
 	settings.Model = strings.TrimSpace(settings.Model)
+	settings.DefaultResumeName = strings.TrimSpace(settings.DefaultResumeName)
+	if settings.DefaultResumeName == "" {
+		settings.DefaultResumeName = "Resume"
+	}
 	if err := validateSettings(settings); err != nil {
 		return err
 	}

@@ -14,7 +14,7 @@ export function MatchJobDescription(arg1:string,arg2:string,arg3:string,arg4:Arr
 
 export function RepairCompile(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;
 
-export function SaveDraft(arg1:string,arg2:string,arg3:string,arg4:string):Promise<string>;
+export function SaveDraft(arg1:string,arg2:string):Promise<string>;
 
 export function SavePDF(arg1:string):Promise<string>;
 

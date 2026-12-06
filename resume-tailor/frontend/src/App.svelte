@@ -101,10 +101,13 @@
   let role = $state('')
   let exportMessage = $state('')
   let settingsOpen = $state(false)
+  let settingsDialog = $state<HTMLDialogElement | undefined>(undefined)
   let settings = $state({
     provider: 'openai-compatible',
     baseUrl: 'https://api.openai.com/v1',
     model: 'gpt-4o-mini',
+    defaultResumeName: 'Resume',
+    includeTimestamp: false,
     apiKeyConfigured: false,
     codexLoggedIn: false,
   })
@@ -589,7 +592,7 @@
 
   async function saveDraft(): Promise<void> {
     try {
-      const saved = await SaveDraft(tex, pdfBase64, company, role)
+      const saved = await SaveDraft(tex, pdfBase64)
       exportMessage = saved ? `Saved ${saved}.tex and ${saved}.pdf` : ''
     } catch (cause) {
       exportMessage = cause instanceof Error ? cause.message : String(cause)
@@ -614,6 +617,13 @@
     }
   }
 
+  function closeSettingsOnOutsidePointer(event: PointerEvent): void {
+    const target = event.target
+    if (!settingsOpen || !settingsDialog || !(target instanceof Node) || settingsDialog.contains(target)) return
+    if (target instanceof Element && target.closest('.settings-toggle')) return
+    settingsOpen = false
+  }
+
   onMount(() => {
     syncResume()
     void GetSettings().then((saved) => {
@@ -628,7 +638,11 @@
       }
     }
     window.addEventListener('keydown', saveShortcut)
-    return () => window.removeEventListener('keydown', saveShortcut)
+    document.addEventListener('pointerdown', closeSettingsOnOutsidePointer)
+    return () => {
+      window.removeEventListener('keydown', saveShortcut)
+      document.removeEventListener('pointerdown', closeSettingsOnOutsidePointer)
+    }
   })
 
   onDestroy(() => {
@@ -642,6 +656,7 @@
       await SaveSettings(settings, apiKey, clearAPIKey)
       settings = {
         ...settings,
+        defaultResumeName: settings.defaultResumeName.trim() || 'Resume',
         apiKeyConfigured: clearAPIKey ? false : apiKey.trim() ? true : settings.apiKeyConfigured,
       }
       apiKey = ''
@@ -690,16 +705,19 @@
     </nav>
     <div class="topbar-actions">
       <button class="settings-toggle" onclick={() => { settingsOpen = !settingsOpen; settingsMessage = ''; settingsError = '' }}>Settings</button>
-      <div class="local-status"><span></span> LOCAL WORKSPACE</div>
     </div>
   </header>
 
   {#if settingsOpen}
-    <dialog open class="settings-panel" aria-labelledby="settings-title">
+    <dialog bind:this={settingsDialog} open class="settings-panel" aria-labelledby="settings-title">
       <div class="settings-heading">
         <div><span class="step">PREFERENCES</span><h2 id="settings-title">Model connection</h2></div>
         <button class="close-settings" aria-label="Close settings" onclick={() => settingsOpen = false}>×</button>
       </div>
+      <label for="default-resume-name">DEFAULT RESUME NAME</label>
+      <input id="default-resume-name" bind:value={settings.defaultResumeName} maxlength="80" placeholder="Resume" />
+      <p class="settings-export-note">Used as the filename for PDF, LaTeX, and ZIP exports. This is independent of your resume variant name.</p>
+      <label class="timestamp-setting"><input type="checkbox" bind:checked={settings.includeTimestamp} /> Include timestamp in exported filenames</label>
       <label for="provider">MODEL PROVIDER</label>
       <select id="provider" bind:value={settings.provider} onchange={() => {
         if (settings.provider === 'codex' && settings.model === 'gpt-4o-mini') settings.model = ''
