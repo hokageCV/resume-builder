@@ -6,7 +6,7 @@ export function ApplySelectedEdits(arg1:string,arg2:Array<main.UnitEdit>):Promis
 
 export function Compile(arg1:string):Promise<main.CompileResult>;
 
-export function ExportSource(arg1:string):Promise<string>;
+export function ExportSource(arg1:string,arg2:string,arg3:boolean):Promise<string>;
 
 export function GetSettings():Promise<main.Settings>;
 
@@ -14,9 +14,9 @@ export function MatchJobDescription(arg1:string,arg2:string,arg3:string,arg4:str
 
 export function RepairCompile(arg1:string,arg2:string,arg3:string):Promise<main.TailorResult>;
 
-export function SaveDraft(arg1:string,arg2:string):Promise<string>;
+export function SaveDraft(arg1:string,arg2:string,arg3:string,arg4:boolean):Promise<string>;
 
-export function SavePDF(arg1:string):Promise<string>;
+export function SavePDF(arg1:string,arg2:string,arg3:boolean):Promise<string>;
 
 export function SaveSettings(arg1:main.Settings,arg2:string,arg3:boolean):Promise<void>;
 

@@ -11,7 +11,8 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   keyring; the endpoint, model, and settings stay in the user config directory.
   Set a separate default export filename there, with an optional timestamp.
   When timestamps are off, repeated exports use a numbered suffix rather than
-  overwriting an existing file.
+  overwriting an existing file. The current value applies to exports
+  immediately; use **Save settings** to retain it between launches.
 - Alternatively, select **Codex CLI / ChatGPT sign-in**. This invokes the
   installed Codex CLI with read-only sandboxing and ephemeral sessions; sign-in
   is managed by Codex (`codex login`), and this app does not read OAuth tokens.

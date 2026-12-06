@@ -620,7 +620,7 @@
 
   async function saveDraft(): Promise<void> {
     try {
-      const saved = await SaveDraft(tex, pdfBase64)
+      const saved = await SaveDraft(tex, pdfBase64, settings.defaultResumeName, settings.includeTimestamp)
       exportMessage = saved ? `Saved ${saved}.tex and ${saved}.pdf` : ''
     } catch (cause) {
       exportMessage = cause instanceof Error ? cause.message : String(cause)
@@ -629,7 +629,7 @@
 
   async function downloadPDF(): Promise<void> {
     try {
-      const saved = await SavePDF(pdfBase64)
+      const saved = await SavePDF(pdfBase64, settings.defaultResumeName, settings.includeTimestamp)
       exportMessage = saved ? `PDF saved to ${saved}` : ''
     } catch (cause) {
       exportMessage = cause instanceof Error ? cause.message : String(cause)
@@ -638,7 +638,7 @@
 
   async function exportSource(): Promise<void> {
     try {
-      const saved = await ExportSource(tex)
+      const saved = await ExportSource(tex, settings.defaultResumeName, settings.includeTimestamp)
       exportMessage = saved ? `Exported ${saved} (source only).` : ''
     } catch (cause) {
       exportMessage = cause instanceof Error ? cause.message : String(cause)
@@ -749,7 +749,7 @@
         </div>
         <label for="default-resume-name">DEFAULT RESUME NAME</label>
         <input id="default-resume-name" bind:value={settings.defaultResumeName} maxlength="80" placeholder="Resume" />
-        <p class="settings-export-note">Used for PDF, LaTeX, and ZIP exports. This is independent of your in-app variant name.</p>
+        <p class="settings-export-note">Used immediately for PDF, LaTeX, and ZIP exports. Save settings to keep this name for future launches; it is independent of your in-app variant name.</p>
         <label class="timestamp-setting"><input type="checkbox" bind:checked={settings.includeTimestamp} /> Include timestamp in exported filenames</label>
       </section>
       <section class="settings-section" aria-labelledby="model-settings-title">

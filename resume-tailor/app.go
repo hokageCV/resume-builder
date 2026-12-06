@@ -21,20 +21,16 @@ type App struct {
 	ctx context.Context
 }
 
-func (a *App) SaveDraft(tex, pdfBase64 string) (string, error) {
+func (a *App) SaveDraft(tex, pdfBase64, resumeName string, includeTimestamp bool) (string, error) {
 	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
 	if err != nil {
 		return "", fmt.Errorf("decode PDF: %w", err)
-	}
-	settings, err := configuredExportSettings()
-	if err != nil {
-		return "", err
 	}
 	downloads, err := downloadsDir()
 	if err != nil {
 		return "", err
 	}
-	stem := uniqueOutputStem(downloads, outputStem(settings.DefaultResumeName, settings.IncludeTimestamp), ".pdf", ".tex")
+	stem := uniqueOutputStem(downloads, outputStem(resumeName, includeTimestamp), ".pdf", ".tex")
 	basePath := filepath.Join(downloads, stem)
 	pdfPath := basePath + ".pdf"
 	if err := os.WriteFile(pdfPath, pdf, 0o600); err != nil {
@@ -47,20 +43,16 @@ func (a *App) SaveDraft(tex, pdfBase64 string) (string, error) {
 	return basePath, nil
 }
 
-func (a *App) SavePDF(pdfBase64 string) (string, error) {
+func (a *App) SavePDF(pdfBase64, resumeName string, includeTimestamp bool) (string, error) {
 	pdf, err := base64.StdEncoding.DecodeString(pdfBase64)
 	if err != nil {
 		return "", fmt.Errorf("decode PDF: %w", err)
-	}
-	settings, err := configuredExportSettings()
-	if err != nil {
-		return "", err
 	}
 	downloads, err := downloadsDir()
 	if err != nil {
 		return "", err
 	}
-	stem := uniqueOutputStem(downloads, outputStem(settings.DefaultResumeName, settings.IncludeTimestamp), ".pdf")
+	stem := uniqueOutputStem(downloads, outputStem(resumeName, includeTimestamp), ".pdf")
 	path := filepath.Join(downloads, stem+".pdf")
 	if err := os.WriteFile(path, pdf, 0o600); err != nil {
 		return "", err
@@ -68,17 +60,13 @@ func (a *App) SavePDF(pdfBase64 string) (string, error) {
 	return path, nil
 }
 
-func (a *App) ExportSource(tex string) (string, error) {
+func (a *App) ExportSource(tex, resumeName string, includeTimestamp bool) (string, error) {
 	if a.ctx == nil {
 		return "", fmt.Errorf("desktop file dialog is unavailable")
 	}
-	settings, err := configuredExportSettings()
-	if err != nil {
-		return "", err
-	}
 	path, err := runtime.SaveFileDialog(a.ctx, runtime.SaveDialogOptions{
 		Title:           "Export LaTeX source",
-		DefaultFilename: outputStem(settings.DefaultResumeName, settings.IncludeTimestamp) + ".zip",
+		DefaultFilename: outputStem(resumeName, includeTimestamp) + ".zip",
 		Filters:         []runtime.FileFilter{{DisplayName: "ZIP archive", Pattern: "*.zip"}},
 	})
 	if err != nil || path == "" {
@@ -108,18 +96,6 @@ func (a *App) ExportSource(tex string) (string, error) {
 		return "", fileErr
 	}
 	return path, nil
-}
-
-func configuredExportSettings() (Settings, error) {
-	path, err := settingsPath()
-	if err != nil {
-		return Settings{}, err
-	}
-	settings, err := readSettings(path)
-	if err != nil {
-		return Settings{}, fmt.Errorf("load export filename setting: %w", err)
-	}
-	return settings, nil
 }
 
 func downloadsDir() (string, error) {

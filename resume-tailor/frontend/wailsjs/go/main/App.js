@@ -10,8 +10,8 @@ export function Compile(arg1) {
   return window['go']['main']['App']['Compile'](arg1);
 }
 
-export function ExportSource(arg1) {
-  return window['go']['main']['App']['ExportSource'](arg1);
+export function ExportSource(arg1, arg2, arg3) {
+  return window['go']['main']['App']['ExportSource'](arg1, arg2, arg3);
 }
 
 export function GetSettings() {
@@ -26,12 +26,12 @@ export function RepairCompile(arg1, arg2, arg3) {
   return window['go']['main']['App']['RepairCompile'](arg1, arg2, arg3);
 }
 
-export function SaveDraft(arg1, arg2) {
-  return window['go']['main']['App']['SaveDraft'](arg1, arg2);
+export function SaveDraft(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['SaveDraft'](arg1, arg2, arg3, arg4);
 }
 
-export function SavePDF(arg1) {
-  return window['go']['main']['App']['SavePDF'](arg1);
+export function SavePDF(arg1, arg2, arg3) {
+  return window['go']['main']['App']['SavePDF'](arg1, arg2, arg3);
 }
 
 export function SaveSettings(arg1, arg2, arg3) {
