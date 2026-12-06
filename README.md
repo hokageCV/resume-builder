@@ -58,3 +58,20 @@ External assets and multi-file projects are not supported yet.
 cd resume-tailor
 PATH="$HOME/go/bin:$PATH" wails build -tags webkit2_41
 ```
+
+## Install on Fedora Linux
+
+After building, install the executable and desktop-menu launcher for the current
+user (no `sudo` required). Run the same command again after rebuilding to
+upgrade the installed app:
+
+```sh
+cd resume-tailor
+./install-linux.sh
+```
+
+Launch **Resume Tailor** from the desktop app menu, or run
+`~/.local/opt/resume-tailor/resume-tailor` directly. The Wails executable
+includes the frontend, but Linux WebKitGTK/GTK runtime libraries must be
+installed on the system. Tectonic must also be on `PATH` for PDF compilation;
+Codex CLI is optional and only needed for Codex sign-in.
