@@ -97,6 +97,8 @@ button, textarea { font: inherit; }
   left: auto;
   right: max(5.2vw, calc((100vw - 1440px) / 2 + 5.2vw));
   width: min(390px, calc(100vw - 32px));
+  max-height: calc(100vh - 84px);
+  overflow-y: auto;
   margin: 0;
   padding: 20px;
   border: 1px solid var(--accent-strong);
@@ -108,16 +110,21 @@ button, textarea { font: inherit; }
 .settings-heading { display: flex; justify-content: space-between; align-items: start; margin-bottom: 20px; }
 .settings-heading h2 { margin: 6px 0 0; font-size: 18px; font-weight: 500; }
 .close-settings { padding: 0 2px; font-size: 24px; line-height: 1; }
-.settings-panel > label { display: flex; justify-content: space-between; margin: 14px 0 6px; color: var(--text-soft); font-size: 12px; }
-.settings-panel > label span { color: var(--teal); font: 10px 'Nunito', sans-serif; }
-.settings-panel > input { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px; outline: 0; background: var(--surface-deep); color: var(--text); font: 12px 'Nunito', sans-serif; }
-.settings-panel > input:not(:focus):placeholder-shown { border-color: #405866; background: #172832; }
-.settings-panel > input:focus { border-color: var(--accent); }
+.settings-section { padding-bottom: 18px; border-bottom: 1px solid var(--line); }
+.settings-section + .settings-section { margin-top: 19px; }
+.settings-section-heading { margin: 0 0 14px; }
+.settings-section-heading h3 { margin: 0; color: #e5f0f4; font-size: 15px; font-weight: 600; }
+.settings-section-heading p { margin: 4px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.5; }
+.settings-section > label { display: flex; justify-content: space-between; margin: 14px 0 6px; color: var(--text-soft); font-size: 12px; }
+.settings-section > label span { color: var(--teal); font: 10px 'Nunito', sans-serif; }
+.settings-section > input, .settings-section > select { width: 100%; height: 40px; padding: 0 10px; border: 1px solid var(--line); border-radius: 5px; outline: 0; background: var(--surface-deep); color: var(--text); font: 12px 'Nunito', sans-serif; }
+.settings-section > input:not(:focus):placeholder-shown { border-color: #405866; background: #172832; }
+.settings-section > input:focus, .settings-section > select:focus { border-color: var(--accent); }
 .settings-panel input::placeholder { color: var(--placeholder); opacity: .4; }
 .settings-panel .clear-key { justify-content: start; align-items: center; gap: 8px; color: var(--text-soft); }
 .settings-panel .timestamp-setting { justify-content: start; align-items: center; gap: 9px; margin-top: 12px; color: var(--text-soft); font-size: 13px; }
 .timestamp-setting input { accent-color: var(--teal); }
-.settings-export-note { margin: -6px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.55; }
+.settings-export-note { margin: 8px 0 0; color: var(--text-soft); font-size: 12px; line-height: 1.55; }
 .clear-key input { accent-color: var(--acid); }
 .settings-error, .settings-success { margin: 12px 0 0; font-size: 12px; }
 .settings-error { color: var(--red); }

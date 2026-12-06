@@ -711,47 +711,59 @@
   {#if settingsOpen}
     <dialog bind:this={settingsDialog} open class="settings-panel" aria-labelledby="settings-title">
       <div class="settings-heading">
-        <div><span class="step">PREFERENCES</span><h2 id="settings-title">Model connection</h2></div>
+        <div><span class="step">PREFERENCES</span><h2 id="settings-title">Settings</h2></div>
         <button class="close-settings" aria-label="Close settings" onclick={() => settingsOpen = false}>×</button>
       </div>
-      <label for="default-resume-name">DEFAULT RESUME NAME</label>
-      <input id="default-resume-name" bind:value={settings.defaultResumeName} maxlength="80" placeholder="Resume" />
-      <p class="settings-export-note">Used as the filename for PDF, LaTeX, and ZIP exports. This is independent of your resume variant name.</p>
-      <label class="timestamp-setting"><input type="checkbox" bind:checked={settings.includeTimestamp} /> Include timestamp in exported filenames</label>
-      <label for="provider">MODEL PROVIDER</label>
-      <select id="provider" bind:value={settings.provider} onchange={() => {
-        if (settings.provider === 'codex' && settings.model === 'gpt-4o-mini') settings.model = ''
-        else if (settings.provider === 'openai-compatible' && !settings.model) settings.model = 'gpt-4o-mini'
-      }}>
-        <option value="openai-compatible">OpenAI-compatible API</option>
-        <option value="codex">Codex CLI / ChatGPT sign-in</option>
-      </select>
-      {#if settings.provider === 'codex'}
-        <p class="settings-note">Uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex CLI and sign in with <code>codex login</code>.</p>
-        <p class:settings-success={settings.codexLoggedIn} class:settings-error={!settings.codexLoggedIn} role="status">
-          {settings.codexLoggedIn ? 'ChatGPT sign-in detected.' : 'ChatGPT sign-in not detected.'}
-        </p>
-        <div class="settings-actions">
-          <button class="settings-secondary" onclick={startCodexLogin}>Sign in with Codex</button>
-          <button class="settings-secondary" onclick={checkCodexLogin}>Check sign-in</button>
+      <section class="settings-section" aria-labelledby="export-settings-title">
+        <div class="settings-section-heading">
+          <h3 id="export-settings-title">Export files</h3>
+          <p>Choose the filename used when saving your resume.</p>
         </div>
-      {:else}
-        <label for="base-url">API base URL</label>
-        <input id="base-url" bind:value={settings.baseUrl} autocomplete="url" />
-      {/if}
-      <label for="model-name">Model</label>
-      <input id="model-name" bind:value={settings.model} autocomplete="off" placeholder={settings.provider === 'codex' ? 'Leave blank for Codex default' : ''} />
-      {#if settings.provider === 'openai-compatible'}
-        <label for="api-key">API key <span>{settings.apiKeyConfigured ? 'KEY STORED IN KEYRING' : 'OPTIONAL FOR LOCAL MODELS'}</span></label>
-        <input id="api-key" bind:value={apiKey} type="password" autocomplete="new-password" placeholder={settings.apiKeyConfigured ? 'Leave blank to keep current key' : 'Enter API key'} />
-        {#if settings.apiKeyConfigured}
-          <label class="clear-key"><input type="checkbox" bind:checked={clearAPIKey} /> Remove saved API key</label>
+        <label for="default-resume-name">DEFAULT RESUME NAME</label>
+        <input id="default-resume-name" bind:value={settings.defaultResumeName} maxlength="80" placeholder="Resume" />
+        <p class="settings-export-note">Used for PDF, LaTeX, and ZIP exports. This is independent of your in-app variant name.</p>
+        <label class="timestamp-setting"><input type="checkbox" bind:checked={settings.includeTimestamp} /> Include timestamp in exported filenames</label>
+      </section>
+      <section class="settings-section" aria-labelledby="model-settings-title">
+        <div class="settings-section-heading">
+          <h3 id="model-settings-title">Model connection</h3>
+          <p>Choose the provider used for AI features.</p>
+        </div>
+        <label for="provider">MODEL PROVIDER</label>
+        <select id="provider" bind:value={settings.provider} onchange={() => {
+          if (settings.provider === 'codex' && settings.model === 'gpt-4o-mini') settings.model = ''
+          else if (settings.provider === 'openai-compatible' && !settings.model) settings.model = 'gpt-4o-mini'
+        }}>
+          <option value="openai-compatible">OpenAI-compatible API</option>
+          <option value="codex">Codex CLI / ChatGPT sign-in</option>
+        </select>
+        {#if settings.provider === 'codex'}
+          <p class="settings-note">Uses the official Codex CLI and its existing ChatGPT sign-in. Install Codex CLI and sign in with <code>codex login</code>.</p>
+          <p class:settings-success={settings.codexLoggedIn} class:settings-error={!settings.codexLoggedIn} role="status">
+            {settings.codexLoggedIn ? 'ChatGPT sign-in detected.' : 'ChatGPT sign-in not detected.'}
+          </p>
+          <div class="settings-actions">
+            <button class="settings-secondary" onclick={startCodexLogin}>Sign in with Codex</button>
+            <button class="settings-secondary" onclick={checkCodexLogin}>Check sign-in</button>
+          </div>
+        {:else}
+          <label for="base-url">API base URL</label>
+          <input id="base-url" bind:value={settings.baseUrl} autocomplete="url" />
         {/if}
-      {/if}
+        <label for="model-name">Model</label>
+        <input id="model-name" bind:value={settings.model} autocomplete="off" placeholder={settings.provider === 'codex' ? 'Leave blank for Codex default' : ''} />
+        {#if settings.provider === 'openai-compatible'}
+          <label for="api-key">API key <span>{settings.apiKeyConfigured ? 'KEY STORED IN KEYRING' : 'OPTIONAL FOR LOCAL MODELS'}</span></label>
+          <input id="api-key" bind:value={apiKey} type="password" autocomplete="new-password" placeholder={settings.apiKeyConfigured ? 'Leave blank to keep current key' : 'Enter API key'} />
+          {#if settings.apiKeyConfigured}
+            <label class="clear-key"><input type="checkbox" bind:checked={clearAPIKey} /> Remove saved API key</label>
+          {/if}
+        {/if}
+        <p class="settings-note">{settings.provider === 'codex' ? 'Authentication is managed by Codex CLI; this app does not read or store its OAuth tokens.' : 'The API key is stored in your OS keyring. Other preferences stay in your user config directory.'}</p>
+      </section>
       {#if settingsError}<p class="settings-error" role="alert">{settingsError}</p>{/if}
       {#if settingsMessage}<p class="settings-success" role="status">{settingsMessage}</p>{/if}
       <button class="compile-button save-settings" onclick={saveSettings}>Save settings <span aria-hidden="true">↗</span></button>
-      <p class="settings-note">{settings.provider === 'codex' ? 'Authentication is managed by Codex CLI; this app does not read or store its OAuth tokens.' : 'The API key is stored in your OS keyring. Other preferences stay in your user config directory.'}</p>
     </dialog>
   {/if}
 
