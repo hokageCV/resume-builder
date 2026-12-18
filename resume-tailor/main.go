@@ -23,7 +23,7 @@ func main() {
 		AssetServer: &assetserver.Options{
 			Assets: assets,
 		},
-		BackgroundColour: &options.RGBA{R: 27, G: 38, B: 54, A: 1},
+		BackgroundColour: &options.RGBA{R: 81, G: 95, B: 105, A: 255}, // Matches the frontend canvas.
 		OnStartup:        app.startup,
 		Bind: []interface{}{
 			app,

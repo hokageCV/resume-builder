@@ -141,17 +141,17 @@
 <style>
   .rich-field {
     margin-top: 8px;
-    border: 1px solid var(--line);
+    border: 1px solid var(--line-strong);
     border-radius: 5px;
     background: var(--field);
     transition: border-color .15s, background .15s, box-shadow .15s;
   }
 
-  .rich-field:hover { border-color: var(--line-strong); }
+  .rich-field:hover { border-color: var(--accent); }
   .rich-field:focus-within {
-    border-color: var(--teal);
+    border-color: var(--focus);
     background: var(--field-focus);
-    box-shadow: 0 0 0 2px rgb(114 183 192 / 12%);
+    box-shadow: 0 0 0 2px var(--focus-glow);
   }
 
   .format-bar {
@@ -174,16 +174,16 @@
   }
 
   .format-bar button:hover, .format-bar button[aria-pressed="true"] {
-    background: var(--surface-raised);
+    background: var(--surface-hover);
     color: var(--text);
   }
 
   .format-bar button[aria-pressed="true"] {
     border-color: var(--line-strong);
-    color: var(--teal);
+    color: var(--accent);
   }
 
-  .format-bar button:focus-visible { outline: 1px solid var(--teal); }
+  .format-bar button:focus-visible { outline: 1px solid var(--focus); }
   .bold { font-weight: 700; }
   .italic { font-style: italic; }
   .underline { text-decoration: underline; }
@@ -193,6 +193,7 @@
     padding: 12px;
     outline: 0;
     color: var(--text);
+    caret-color: var(--text);
     font-size: 13px;
     line-height: 1.6;
   }
