@@ -144,7 +144,10 @@ ${hasUnderline ? String.raw`\usepackage[normalem]{ulem}` + '\n' : ''}\usepackage
 \newcommand{\resumeSubheading}[4]{\vspace{-2pt}\item\begin{tabular*}{0.97\textwidth}[t]{p{0.68\textwidth}@{\extracolsep{\fill}}r}\textbf{#1} & #2\\\textit{\small#3} & \textit{\small #4}\\\end{tabular*}\vspace{-7pt}}
 \newcommand{\resumeCompanyHeading}[2]{\vspace{-2pt}\item\textbf{#1}\\[1pt]{\footnotesize #2}\vspace{3pt}}
 \newcommand{\resumeIconText}[2]{\BeginAccSupp{method=escape,ActualText={#2}}#1\EndAccSupp{}}
-\newcommand{\resumeHiddenText}[1]{\makebox[0pt][r]{\textcolor{white}{#1}}}
+% PDF text rendering mode 3 keeps the label extractable without painting over nearby text.
+\newcommand{\resumeContactIcon}[2]{%
+  \resumeIconText{{\resumeicons\char"#1}}{}%
+  \makebox[0pt][r]{\special{pdf:literal direct 3 Tr}#2\special{pdf:literal direct 0 Tr}}}
 \newlength{\resumeLabelWidth}
 \newlength{\resumeURLHeight}
 \newlength{\resumeURLDepth}
@@ -158,26 +161,24 @@ ${hasUnderline ? String.raw`\usepackage[normalem]{ulem}` + '\n' : ''}\usepackage
   ]
 
   const contactDetails = [
-    data.email && String.raw`\resumeIconText{{\resumeicons\char"F0E0}}{}\resumeHiddenText{Email: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F0E0}}{}}\ \href{mailto:${line(data.email)}}{${line(data.email)}}`,
-    data.phone && String.raw`\resumeIconText{{\resumeicons\char"F095}}{}\resumeHiddenText{Phone: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F095}}{}}\ ${line(data.phone)}`,
-    data.location && String.raw`\resumeIconText{{\resumeicons\char"F041}}{}\resumeHiddenText{Location: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F041}}{}}\ ${line(data.location)}`,
+    data.email && String.raw`\resumeContactIcon{F0E0}{Email: }\ \href{mailto:${line(data.email)}}{${line(data.email)}}`,
+    data.phone && String.raw`\resumeContactIcon{F095}{Phone: }\ ${line(data.phone)}`,
+    data.location && String.raw`\resumeContactIcon{F041}{Location: }\ ${line(data.location)}`,
   ].filter(Boolean).join(String.raw`\quad `)
   const leftHeader = [
     String.raw`\textbf{\Huge ${line(data.name) || 'Your Name'}} \\[6pt]`,
-    String.raw`\small`,
     contactDetails,
   ].filter(Boolean).join('\n')
   const rightHeader = [
-    data.website && String.raw`\resumeIconText{{\resumeicons\char"F109}}{}\resumeHiddenText{Website: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F109}}{}}\ \href{${safeURL(data.website)}}{${line(data.website)}}`,
-    data.linkedin && String.raw`\resumeIconText{{\resumeicons\char"F08C}}{}\resumeHiddenText{LinkedIn: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F08C}}{}}\ \href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
-    data.github && String.raw`\resumeIconText{{\resumeicons\char"F09B}}{}\resumeHiddenText{GitHub: }\makebox[0pt][r]{\resumeIconText{{\resumeicons\char"F09B}}{}}\ \href{${safeURL(data.github)}}{${line(data.github)}}`,
+    data.website && String.raw`\resumeContactIcon{F109}{Website: }\ \href{${safeURL(data.website)}}{${line(data.website)}}`,
+    data.linkedin && String.raw`\resumeContactIcon{F08C}{LinkedIn: }\ \href{${safeURL(data.linkedin)}}{${line(data.linkedin)}}`,
+    data.github && String.raw`\resumeContactIcon{F09B}{GitHub: }\ \href{${safeURL(data.github)}}{${line(data.github)}}`,
   ].filter(Boolean).join(String.raw`\\[4pt]`)
   sections.push(String.raw`\noindent\begin{tabular*}{\textwidth}{@{}l@{\extracolsep{\fill}}l@{}}
 \begin{tabular}[t]{l}
 ${leftHeader}
 \end{tabular} &
 \begin{tabular}[t]{l}
-\small
 ${rightHeader}
 \end{tabular}
 \end{tabular*}
