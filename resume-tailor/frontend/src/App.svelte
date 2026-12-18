@@ -1146,7 +1146,7 @@
     <div class="preview-panel">
       <div class="panel-heading preview-heading">
         <div>
-          <span class="step">02 / PREVIEW</span>
+          <span class="step">PREVIEW</span>
         </div>
       {#if pageCount > 0}<span class:over-limit={pageCount > 1} class="page-count">{pageCount} {pageCount === 1 ? 'PAGE' : 'PAGES'}</span>{/if}
       </div>

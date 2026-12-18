@@ -298,7 +298,6 @@ kbd { min-width: 20px; padding: 3px 5px; border: 1px solid var(--line-strong); b
 .form-scroll { display: grid; gap: 10px; max-height: min(68vh, 760px); overflow: auto; padding: 12px; background: var(--surface-deep); scrollbar-color: var(--line-strong) var(--surface-deep); scrollbar-width: thin; }
 .form-section { min-width: 0; padding: 0 17px 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: border-color .15s; }
 .form-section:focus-within { border-color: var(--line-strong); }
-.form-section:has(.collapse-button[aria-expanded="true"]) { box-shadow: inset 3px 0 0 var(--terracotta); }
 .utility-section-header { display: flex; align-items: center; min-height: 32px; }
 .utility-section-header .collapse-button { font-size: 13px; }
 .form-section > h3, .section-title h3 { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; }
