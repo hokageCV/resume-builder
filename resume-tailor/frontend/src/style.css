@@ -28,6 +28,7 @@
   /* Noctis Minimus tag color, with a lighter tint for contrast on slate. */
   --terracotta: #c37455;
   --terracotta-light: #e9bda9;
+  --terracotta-wash: color-mix(in srgb, var(--terracotta) 16%, transparent);
   --green: #a9e0c4;
   --orange: #ffdaa3;
   --red: #ffd0c5;
@@ -191,8 +192,8 @@ input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 
 .variant-select:hover, .settings-panel select:hover { border-color: var(--accent); background-color: var(--surface-hover); }
 .variant-select option, .settings-panel select option { background: var(--surface-raised); color: var(--text); }
 .variant-select:focus { border-color: var(--focus); box-shadow: 0 0 0 2px var(--focus-glow); }
-.variant-fork-button, .variant-delete-button { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 6px; background: var(--focus-glow); color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
-.variant-fork-button:hover:not(:disabled) { background: var(--surface-hover); }
+.variant-fork-button, .variant-delete-button { padding: 8px 12px; border: 1px solid var(--terracotta-light); border-radius: 6px; background: var(--terracotta-wash); color: var(--text); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.variant-fork-button:hover:not(:disabled) { background: color-mix(in srgb, var(--terracotta) 26%, transparent); }
 .variant-fork-button:disabled, .variant-delete-button:disabled { opacity: .45; cursor: not-allowed; }
 .variant-delete-button { border-color: var(--line-strong); background: transparent; color: var(--text-soft); }
 .variant-delete-button:hover:not(:disabled), .variant-delete-dialog .variant-delete-button { border-color: var(--red); background: color-mix(in srgb, var(--red) 8%, transparent); color: var(--red); }
@@ -297,6 +298,7 @@ kbd { min-width: 20px; padding: 3px 5px; border: 1px solid var(--line-strong); b
 .form-scroll { display: grid; gap: 10px; max-height: min(68vh, 760px); overflow: auto; padding: 12px; background: var(--surface-deep); scrollbar-color: var(--line-strong) var(--surface-deep); scrollbar-width: thin; }
 .form-section { min-width: 0; padding: 0 17px 17px; border: 1px solid var(--line); border-radius: 10px; background: var(--surface); transition: border-color .15s; }
 .form-section:focus-within { border-color: var(--line-strong); }
+.form-section:has(.collapse-button[aria-expanded="true"]) { box-shadow: inset 3px 0 0 var(--terracotta); }
 .utility-section-header { display: flex; align-items: center; min-height: 32px; }
 .utility-section-header .collapse-button { font-size: 13px; }
 .form-section > h3, .section-title h3 { margin: 0; color: var(--text); font-size: 14px; font-weight: 600; }
@@ -314,13 +316,15 @@ kbd { min-width: 20px; padding: 3px 5px; border: 1px solid var(--line-strong); b
 .drag-handle { color: var(--line-strong); font-size: 17px; line-height: 1; cursor: grab; user-select: none; }
 .collapse-button { display: flex; flex: 1; justify-content: flex-start; align-items: center; gap: 9px; min-width: 0; border: 0; padding: 8px 0; background: transparent; color: var(--text); text-align: left; font: 600 14px 'Nunito', sans-serif; cursor: pointer; }
 .accordion-chevron { display: inline-block; width: 12px; color: var(--text-soft); font: 22px/1 'Nunito', sans-serif; transition: transform .16s, color .16s; }
-.collapse-button[aria-expanded="true"] .accordion-chevron { transform: rotate(90deg); color: var(--accent); }
-.collapse-button:hover .accordion-chevron { color: var(--accent); }
+.collapse-button[aria-expanded="true"] .accordion-chevron { transform: rotate(90deg); }
+.collapse-button[aria-expanded="true"] .accordion-chevron, .collapse-button:hover .accordion-chevron { color: var(--terracotta-light); }
 .entry-count { display: inline-grid; min-width: 25px; height: 25px; place-items: center; padding: 0 7px; border-radius: 999px; background: var(--surface-raised); color: var(--text-soft); font: 12px 'Nunito', sans-serif; font-weight: 700; }
+.collapse-button[aria-expanded="true"] .entry-count { background: var(--terracotta-wash); color: var(--text); }
 .reorder-actions, .entry-reorder { display: inline-flex; align-items: center; gap: 3px; }
 .reorder-actions button, .entry-reorder button { width: 26px; height: 26px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface); color: var(--text-soft); cursor: pointer; transition: color .15s, border-color .15s, background .15s; }
 .reorder-actions button:hover, .entry-reorder button:hover { border-color: var(--accent); background: var(--surface-hover); color: var(--accent); }
-.reorder-section .add-button { flex: 0 0 auto; white-space: nowrap; }
+.reorder-section .add-button { flex: 0 0 auto; border-color: var(--terracotta-light); color: var(--text); white-space: nowrap; }
+.reorder-section .add-button:hover { border-color: var(--terracotta-light); background: var(--terracotta-wash); }
 .entry-card[draggable="true"] { cursor: default; }
 .entry-reorder { position: absolute; top: 10px; left: 11px; }
 .entry-card .remove-button { top: 12px; }
