@@ -79,9 +79,12 @@
     : initialVariants[0]?.id || ''
   let variants = $state<ResumeVariant[]>(initialVariants)
   let activeVariantId = $state(initialActiveVariantId)
+  let activeVariant = $derived(variants.find((variant) => variant.id === activeVariantId))
   let resume: ResumeData = $state(initialVariants.find((variant) => variant.id === initialActiveVariantId)?.data ?? createStarterResume())
   let variantNameDraft = $state('')
   let showVariantForm = $state(false)
+  let variantSelect = $state<HTMLSelectElement>()
+  let deleteVariantDialog = $state<HTMLDialogElement>()
   let tex = $state('')
   let sourceMode = $state(false)
   let pdfUrl = $state('')
@@ -91,6 +94,7 @@
   let errorTitle = $state('Compilation failed')
   let compiling = $state(false)
   let tailoring = $state(false)
+  let canDeleteVariant = $derived(variants.length > 1 && !compiling && !tailoring)
   let proposedEdits: main.UnitEdit[] = []
   let acceptedEditIDs = new Set<string>()
   let repairAttempted = $state(false)
@@ -184,6 +188,7 @@
     acceptedEditIDs = new Set()
     error = ''
     warning = ''
+    compileLog = ''
     pageCount = 0
     pdfBase64 = ''
     if (pdfUrl) URL.revokeObjectURL(pdfUrl)
@@ -218,6 +223,29 @@
     pdfUrl = ''
     syncResume()
     exportMessage = `Created ${variant.name} as a copy of the current resume.`
+  }
+
+  function deleteActiveVariant(): void {
+    if (!canDeleteVariant || !activeVariant) return
+    const deleted = activeVariant
+    const remaining = variants.filter((variant) => variant.id !== deleted.id)
+    const parent = remaining.find((variant) => variant.id === deleted.parentId)
+    const next = parent ?? remaining[0]
+    variants = remaining.map((variant) => variant.parentId === deleted.id
+      ? { ...variant, parentId: parent?.id ?? null }
+      : variant)
+    switchVariant(next.id)
+
+    if (matcherVariantId === deleted.id) {
+      matcherVariantId = next.id
+      invalidateMatcherReview()
+      matcherSuccess = ''
+    }
+    showVariantForm = false
+    variantNameDraft = ''
+    exportMessage = `Deleted “${deleted.name}”.`
+    deleteVariantDialog?.close()
+    variantSelect?.focus()
   }
 
   function loadResumeData(data: Partial<ResumeData>): ResumeData {
@@ -312,6 +340,7 @@
       resumeMatchContext(selected.data),
       resumeMatchUnits(selected.data),
     ).then((result) => {
+      if (matcherVariantId !== selected.id) return
       if (result.error) {
         matcherError = result.error
         return
@@ -320,7 +349,7 @@
       matcherCompanyName = result.companyName
       acceptedSuggestions = new Set(result.suggestions.map((suggestion) => suggestion.id))
     }).catch((cause) => {
-      matcherError = cause instanceof Error ? cause.message : String(cause)
+      if (matcherVariantId === selected.id) matcherError = cause instanceof Error ? cause.message : String(cause)
     }).finally(() => {
       matcherLoading = false
     })
@@ -525,6 +554,7 @@
   async function askModelToFix(): Promise<void> {
     if (repairAttempted || compiling || tailoring || !compileLog) return
     repairAttempted = true
+    tailoring = true
     error = ''
     errorTitle = 'Repair failed'
     try {
@@ -537,6 +567,8 @@
       await compile(false)
     } catch (cause) {
       error = cause instanceof Error ? cause.message : String(cause)
+    } finally {
+      tailoring = false
     }
   }
 
@@ -656,7 +688,7 @@
     const saveShortcut = (event: KeyboardEvent) => {
       if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === 's') {
         event.preventDefault()
-        void compile()
+        if (!deleteVariantDialog?.open) void compile()
       }
     }
     window.addEventListener('keydown', saveShortcut)
@@ -900,7 +932,7 @@
         <div>
           <span class="step">RESUME VARIANTS</span>
           <div class="resume-heading-row">
-            <select class="variant-select" aria-label="Switch resume variant" value={activeVariantId} onchange={(event) => switchVariant(event.currentTarget.value)}>
+            <select bind:this={variantSelect} class="variant-select" aria-label="Switch resume variant" value={activeVariantId} onchange={(event) => switchVariant(event.currentTarget.value)}>
               {#each variants as variant}
                 <option value={variant.id}>{variant.name}</option>
               {/each}
@@ -912,8 +944,24 @@
             {sourceMode ? 'Back to form' : 'Advanced source'}
           </button>
           <button class="variant-fork-button" onclick={() => { variantNameDraft = ''; showVariantForm = !showVariantForm }}>Fork</button>
+          <button
+            type="button"
+            class="variant-delete-button"
+            aria-label="Delete current resume variant"
+            title={variants.length === 1 ? 'Keep at least one resume variant' : 'Delete the selected variant'}
+            disabled={!canDeleteVariant}
+            onclick={() => deleteVariantDialog?.showModal()}
+          >Delete</button>
         </div>
       </div>
+      <dialog bind:this={deleteVariantDialog} class="variant-delete-dialog" aria-labelledby="delete-variant-title" aria-describedby="delete-variant-description">
+        <h2 id="delete-variant-title">Delete resume variant?</h2>
+        <p id="delete-variant-description">“{activeVariant?.name}” will be permanently deleted.</p>
+        <form method="dialog" class="variant-delete-actions">
+          <button class="variant-cancel" type="submit">Cancel</button>
+          <button class="variant-delete-button" type="button" onclick={deleteActiveVariant}>Delete variant</button>
+        </form>
+      </dialog>
       {#if showVariantForm}
         <form class="variant-form" onsubmit={(event) => { event.preventDefault(); createVariant() }}>
           <label for="variant-name">FORK CURRENT RESUME AS</label>

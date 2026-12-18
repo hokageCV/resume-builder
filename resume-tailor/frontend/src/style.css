@@ -191,9 +191,26 @@ button, textarea { font: inherit; }
 .variant-select:hover, .settings-panel select:hover { border-color: var(--teal); background-color: #243742; }
 .variant-select option, .settings-panel select option { background: var(--surface-raised); color: var(--text); }
 .variant-select:focus { border-color: var(--teal); outline: 2px solid rgb(114 183 192 / 14%); }
-.variant-fork-button { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 6px; background: rgb(89 152 192 / 10%); color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
+.variant-fork-button, .variant-delete-button { padding: 8px 12px; border: 1px solid var(--accent); border-radius: 6px; background: rgb(89 152 192 / 10%); color: var(--accent); font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; transition: background .15s, border-color .15s; }
 .variant-fork-button:hover:not(:disabled) { border-color: var(--teal); background: rgb(114 183 192 / 12%); color: var(--teal); }
-.variant-fork-button:disabled { opacity: .45; cursor: not-allowed; }
+.variant-fork-button:disabled, .variant-delete-button:disabled { opacity: .45; cursor: not-allowed; }
+.variant-delete-button { border-color: var(--line-strong); background: transparent; color: var(--text-soft); }
+.variant-delete-button:hover:not(:disabled), .variant-delete-dialog .variant-delete-button { border-color: var(--red); background: rgb(185 99 70 / 12%); color: #f3ad96; }
+.variant-delete-dialog {
+  width: min(420px, calc(100% - 32px));
+  padding: 22px;
+  border: 1px solid var(--line-strong);
+  border-radius: 9px;
+  background: var(--surface-raised);
+  color: var(--text);
+  box-shadow: 0 18px 55px rgb(0 0 0 / 42%);
+}
+.variant-delete-dialog::backdrop { background: rgb(4 12 17 / 65%); }
+.variant-delete-dialog h2 { margin: 0 0 8px; font-size: 17px; font-weight: 600; }
+.variant-delete-dialog p { margin: 0; color: var(--text-soft); font-size: 13px; line-height: 1.5; overflow-wrap: anywhere; }
+.variant-delete-actions { display: flex; align-items: center; justify-content: flex-end; gap: 12px; margin-top: 20px; }
+.variant-delete-actions .variant-cancel { padding: 8px 10px; }
+.variant-delete-actions .variant-delete-button:hover { background: rgb(185 99 70 / 25%); }
 .variant-form { display: flex; align-items: center; gap: 9px; padding: 12px 18px; border-bottom: 1px solid var(--line); background: var(--surface-subtle); }
 .variant-form label { color: var(--text-soft); font: 12px 'Nunito', sans-serif; }
 .variant-form input { flex: 1; min-width: 100px; height: 38px; padding: 0 10px; border: 1px solid var(--line-strong); border-radius: 5px; background: var(--surface-deep); color: var(--text); font: 12px 'Nunito', sans-serif; }
