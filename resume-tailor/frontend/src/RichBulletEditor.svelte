@@ -118,7 +118,7 @@
 
 <div class="field-label">
   <span id={`${id}-label`}>{label}</span>
-  <span class="field-hint" id={`${id}-hint`}>One bullet per line</span>
+  <span class="field-hint" id={`${id}-hint`}>Enter to add a bullet</span>
   <div class="rich-field">
     <div class="format-bar" role="group" aria-label={`${label} formatting`}>
       {#each formats as { mark, label: formatLabel, key }}
@@ -191,6 +191,7 @@
   .editor-host :global(.ProseMirror) {
     min-height: 96px;
     padding: 12px;
+    padding-inline-start: 28px;
     outline: 0;
     color: var(--text);
     caret-color: var(--text);
@@ -198,7 +199,27 @@
     line-height: 1.6;
   }
 
-  .editor-host :global(.ProseMirror > p) { margin: 0; }
+  .editor-host :global(.ProseMirror > p) {
+    position: relative;
+    margin: 0;
+  }
+
+  .editor-host :global(.ProseMirror > p + p) { margin-top: 4px; }
+
+  .editor-host :global(.ProseMirror > p)::before {
+    position: absolute;
+    inset-block-start: .5lh;
+    inset-inline-end: 100%;
+    margin-inline-end: 10px;
+    width: 4px;
+    height: 4px;
+    transform: translateY(-50%);
+    border-radius: 50%;
+    background: currentColor;
+    content: "";
+    pointer-events: none;
+  }
+
   .editor-host :global(.ProseMirror[data-placeholder]:not([data-placeholder=""]))::before {
     position: absolute;
     content: attr(data-placeholder);
