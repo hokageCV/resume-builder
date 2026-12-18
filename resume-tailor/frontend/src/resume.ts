@@ -1,17 +1,21 @@
+export type BulletMark = 'bold' | 'italic' | 'underline'
+export type BulletRun = { text: string; marks?: BulletMark[] }
+export type Bullet = string | BulletRun[]
+
 export type Experience = {
   company: string
   companyURL: string
   stack: string
   title: string
   dates: string
-  bullets: string[]
+  bullets: Bullet[]
 }
 
 export type Project = {
   name: string
   url: string
   liveURL: string
-  description: string[]
+  description: Bullet[]
 }
 
 export type Education = {
@@ -46,6 +50,30 @@ export type ResumeData = {
 
 export type ResumeSection = 'summary' | 'experience' | 'projects' | 'skills' | 'education'
 
+export function bulletRuns(bullet: Bullet): BulletRun[] {
+  return typeof bullet === 'string' ? [{ text: bullet }] : bullet
+}
+
+export function bulletText(bullet: Bullet): string {
+  return typeof bullet === 'string' ? bullet : bullet.map((run) => run.text).join('')
+}
+
+export function projectBulletRuns(bullet: Bullet): BulletRun[] {
+  if (typeof bullet !== 'string') return bullet
+
+  // Preserve the styling that the original project template applied to plain text.
+  const stackLabel = 'Stack: '
+  const stack = bullet.indexOf(stackLabel)
+  const stackStart = stack + stackLabel.length
+  const parts = stack === -1 ? [bullet] : [bullet.slice(0, stackStart), bullet.slice(stackStart)]
+  return parts.flatMap((part, index) => part.split(/(RubyLLM, OpenAI, and GoodJob)/).filter(Boolean).map((text) => {
+    const marks: BulletMark[] = []
+    if (text === 'RubyLLM, OpenAI, and GoodJob') marks.push('bold')
+    if (index === 1) marks.push('italic')
+    return { text, marks }
+  }))
+}
+
 export function escapeLatex(text: string): string {
   return text.replace(/[&%$#_{}~^\\]/g, (char) => {
     const escaped: Record<string, string> = {
@@ -62,14 +90,34 @@ function line(value: string): string {
   return escapeLatex(value.trim()).replace(/[\r\n]+/g, ' ')
 }
 
+function bulletToLatex(runs: BulletRun[]): string {
+  const text = bulletText(runs)
+  const start = text.length - text.trimStart().length
+  const end = text.trimEnd().length
+  let offset = 0
+  return runs.map((run) => {
+    let latex = escapeLatex(run.text.slice(Math.max(0, start - offset), Math.max(0, end - offset)))
+    offset += run.text.length
+    if (!latex) return ''
+    if (run.marks?.includes('underline')) latex = String.raw`\uline{${latex}}`
+    if (run.marks?.includes('italic')) latex = String.raw`\textit{${latex}}`
+    if (run.marks?.includes('bold')) latex = String.raw`\textbf{${latex}}`
+    return latex
+  }).join('')
+}
+
 export function resumeToLatex(data: ResumeData): string {
   const layout = { ...defaultLayout, ...data.layout }
+  const hasUnderline = [
+    ...data.experience.flatMap((item) => item.bullets),
+    ...data.projects.flatMap((item) => item.description),
+  ].some((bullet) => typeof bullet !== 'string' && bullet.some((run) => run.marks?.includes('underline')))
   const sections: string[] = [
     String.raw`\documentclass[letterpaper,11pt]{article}
 \usepackage[letterpaper,top=${layout.marginTop}in,bottom=${layout.marginBottom}in,left=${layout.marginHorizontal}in,right=${layout.marginHorizontal}in]{geometry}
 \usepackage{titlesec}
 \usepackage{enumitem}
-\usepackage[hidelinks]{hyperref}
+${hasUnderline ? String.raw`\usepackage[normalem]{ulem}` + '\n' : ''}\usepackage[hidelinks]{hyperref}
 \usepackage{ifthen}
 \usepackage{tabularx}
 \usepackage{graphicx}
@@ -148,7 +196,7 @@ ${rightHeader}
     }
   }
 
-  const experience = data.experience.filter((item) => item.company || item.title || item.dates || item.bullets.some((bullet) => bullet.trim()))
+  const experience = data.experience.filter((item) => item.company || item.title || item.dates || item.bullets.some((bullet) => bulletText(bullet).trim()))
   if (experience.length) {
     const items = [String.raw`\resumeSubHeadingListStart`]
     let previousCompany = ''
@@ -159,10 +207,10 @@ ${rightHeader}
       if (item.title || item.dates) {
         items.push(String.raw`\resumeSubheadingConditional{}{}{${line(item.title)}}{${line(item.dates)}}`)
       }
-      const bullets = item.bullets.filter((bullet) => bullet.trim())
+      const bullets = item.bullets.filter((bullet) => bulletText(bullet).trim())
       if (bullets.length) {
         items.push(String.raw`\resumeItemListStart`)
-        items.push(...bullets.map((bullet) => String.raw`\resumeItem{${escapeLatex(bullet.trim())}}`))
+        items.push(...bullets.map((bullet) => String.raw`\resumeItem{${bulletToLatex(bulletRuns(bullet))}}`))
         items.push(String.raw`\resumeItemListEnd`)
       }
       previousCompany = item.company || previousCompany
@@ -172,7 +220,7 @@ ${rightHeader}
   }
 
   const projectItems = data.projects
-    .filter((item) => item.name || item.url || item.description.some((text) => text.trim()))
+    .filter((item) => item.name || item.url || item.description.some((bullet) => bulletText(bullet).trim()))
     .flatMap((item) => {
       const title = [
         item.name && String.raw`\textbf{${line(item.name)}}`,
@@ -182,7 +230,7 @@ ${rightHeader}
       return [
         String.raw`\resumeProjectHeading{${title}}{}`,
         String.raw`\resumeItemListStart`,
-        ...item.description.filter((description) => description.trim()).map((description) => String.raw`\resumeItem{${escapeLatex(description.trim()).replace(/RubyLLM, OpenAI, and GoodJob/g, String.raw`\textbf{RubyLLM, OpenAI, and GoodJob}`).replace(/Stack: (.*)/, String.raw`Stack: \textit{$1}`)}}`),
+        ...item.description.filter((bullet) => bulletText(bullet).trim()).map((bullet) => String.raw`\resumeItem{${bulletToLatex(projectBulletRuns(bullet))}}`),
         String.raw`\resumeItemListEnd`,
       ]
     })

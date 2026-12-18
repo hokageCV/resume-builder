@@ -2,7 +2,8 @@
   import { onDestroy, onMount } from 'svelte'
   import { ApplySelectedEdits, Compile, ExportSource, GetSettings, MatchJobDescription, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
-  import { blankEducation, blankExperience, blankProject, blankResume, defaultLayout, defaultSectionOrder, normalizeSectionOrder, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
+  import RichBulletEditor from './RichBulletEditor.svelte'
+  import { blankEducation, blankExperience, blankProject, blankResume, bulletText, defaultLayout, defaultSectionOrder, normalizeSectionOrder, projectBulletRuns, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
 
   function createStarterResume(): ResumeData {
     return {
@@ -202,6 +203,7 @@
     }
     variants = [...variants, variant]
     activeVariantId = variant.id
+    resume = variant.data
     localStorage.setItem(variantsStorageKey, JSON.stringify(variants))
     localStorage.setItem(activeVariantStorageKey, variant.id)
     variantNameDraft = ''
@@ -253,12 +255,14 @@
     if (data.summary.trim()) units.push({ id: 'summary', text: data.summary })
     if (data.skills.trim()) units.push({ id: 'skills', text: data.skills })
     data.experience.forEach((item, experienceIndex) => {
-      item.bullets.forEach((text, bulletIndex) => {
+      item.bullets.forEach((bullet, bulletIndex) => {
+        const text = bulletText(bullet)
         if (text.trim()) units.push({ id: `experience.${experienceIndex}.bullets.${bulletIndex}`, text })
       })
     })
     data.projects.forEach((item, projectIndex) => {
-      item.description.forEach((text, descriptionIndex) => {
+      item.description.forEach((bullet, descriptionIndex) => {
+        const text = bulletText(bullet)
         if (text.trim()) units.push({ id: `projects.${projectIndex}.description.${descriptionIndex}`, text })
       })
     })
@@ -355,7 +359,7 @@
         if (item) item.bullets[Number(path[3])] = suggestion.text
       } else if (path[0] === 'projects') {
         const item = data.projects[Number(path[1])]
-        if (item) item.description[Number(path[3])] = suggestion.text
+        if (item) item.description[Number(path[3])] = [{ text: suggestion.text }]
       }
     }
     const variant: ResumeVariant = {
@@ -481,16 +485,6 @@
 
   function removeEducation(index: number): void {
     resume.education = resume.education.filter((_, i) => i !== index)
-    syncResume()
-  }
-
-  function updateExperienceBullet(index: number, value: string): void {
-    resume.experience[index].bullets = value.split('\n')
-    syncResume()
-  }
-
-  function updateProjectDescription(index: number, value: string): void {
-    resume.projects[index].description = value.split('\n')
     syncResume()
   }
 
@@ -997,7 +991,7 @@
               <button class="add-button" onclick={addExperience}>+ Add</button>
             </div>
             {#if !collapsedSections.experience}
-            {#each resume.experience as item, index}
+            {#each resume.experience as item, index (item)}
               <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'experience', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('experience', index)} ondragend={() => { draggedEntry = null }}>
                 <button class="remove-button" aria-label="Remove experience" onclick={() => removeExperience(index)}>Delete</button>
                 <span class="entry-reorder">
@@ -1012,9 +1006,7 @@
                   <label>Stack<input bind:value={item.stack} oninput={syncResume} placeholder="Tools and technologies" /></label>
                   <label class="wide-field">Dates<input bind:value={item.dates} oninput={syncResume} placeholder="Jan 2024 – Present" /></label>
                 </div>
-                <label class="field-label">Achievements <span class="field-hint">One bullet per line</span>
-                  <textarea class="form-textarea" use:autoSize={item.bullets.join('\n')} value={item.bullets.join('\n')} oninput={(event) => updateExperienceBullet(index, event.currentTarget.value)} placeholder="Describe an impact or accomplishment."></textarea>
-                </label>
+                <RichBulletEditor label="Achievements" placeholder="Describe an impact or accomplishment." initialBullets={item.bullets} onchange={(bullets) => { item.bullets = bullets; syncResume() }} />
               </div>
             {/each}
             {/if}
@@ -1033,7 +1025,7 @@
               <button class="add-button" onclick={addProject}>+ Add</button>
             </div>
             {#if !collapsedSections.projects}
-            {#each resume.projects as item, index}
+            {#each resume.projects as item, index (item)}
               <div class="entry-card" role="listitem" draggable="true" ondragstart={(event) => startEntryDrag(event, 'projects', index)} ondragover={(event) => event.preventDefault()} ondrop={() => dropEntry('projects', index)} ondragend={() => { draggedEntry = null }}>
                 <button class="remove-button" aria-label="Remove project" onclick={() => removeProject(index)}>Delete</button>
                 <span class="entry-reorder">
@@ -1046,9 +1038,7 @@
                   <label>URL<input type="text" inputmode="url" bind:value={item.url} oninput={syncResume} placeholder="github.com/you/project" /></label>
                   <label>Live URL<input type="text" inputmode="url" bind:value={item.liveURL} oninput={syncResume} placeholder="project.example.com" /></label>
                 </div>
-                <label class="field-label">Details <span class="field-hint">One bullet per line</span>
-                  <textarea class="form-textarea" use:autoSize={item.description.join('\n')} value={item.description.join('\n')} oninput={(event) => updateProjectDescription(index, event.currentTarget.value)} placeholder="What did you build?"></textarea>
-                </label>
+                <RichBulletEditor label="Details" placeholder="What did you build?" initialBullets={item.description.map(projectBulletRuns)} onchange={(bullets) => { item.description = bullets; syncResume() }} />
               </div>
             {/each}
             {/if}
