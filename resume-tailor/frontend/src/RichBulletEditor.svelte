@@ -143,14 +143,14 @@
     margin-top: 8px;
     border: 1px solid var(--line);
     border-radius: 5px;
-    background: var(--surface-deep);
+    background: var(--field);
     transition: border-color .15s, background .15s, box-shadow .15s;
   }
 
   .rich-field:hover { border-color: var(--line-strong); }
   .rich-field:focus-within {
     border-color: var(--teal);
-    background: #14242e;
+    background: var(--field-focus);
     box-shadow: 0 0 0 2px rgb(114 183 192 / 12%);
   }
 
@@ -202,7 +202,6 @@
     position: absolute;
     content: attr(data-placeholder);
     color: var(--placeholder);
-    opacity: .4;
     pointer-events: none;
   }
 </style>
