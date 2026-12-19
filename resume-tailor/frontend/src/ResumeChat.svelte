@@ -103,7 +103,7 @@
   </div>
   <form onsubmit={event => { event.preventDefault(); void send() }}>
     {#if error}<p role="alert">{error}</p>{/if}
-    <textarea bind:this={composer} aria-label="Resume instructions" rows="3" bind:value={draft} disabled={!!pending}
+    <textarea bind:this={composer} aria-label="Resume instructions" rows="2" bind:value={draft} disabled={!!pending}
       placeholder="Describe an edit or ask a follow-up…"
       onkeydown={event => {
         if (event.key === 'Enter' && !event.shiftKey && !event.isComposing) {
@@ -111,10 +111,8 @@
           void send()
         }
       }}></textarea>
-    <footer>
-      <small>Sending shares resume text, contact details and recent chat with your configured model.</small>
-      <button class="compile-button" disabled={!!pending || !draft.trim()}>Send ↑</button>
-    </footer>
+    <button class="compile-button" disabled={!!pending || !draft.trim()}>Send ↑</button>
+    <small>Sending shares resume text, contact details and recent chat with your configured model.</small>
   </form>
 </section>
 
@@ -126,8 +124,9 @@
   .request { margin-left: auto; width: fit-content; max-width: 88%; background: var(--primary); color: var(--primary-text); padding: 10px 16px; border-radius: 14px 14px 2px 14px; }
   article, .example { display: block; background: var(--surface-deep); border: 1px solid var(--line); border-radius: 8px; padding: 14px; margin-top: 12px; text-align: left; }
   .example:hover { border-color: var(--accent); }
-  form { padding: 16px 22px; border-top: 1px solid var(--line); }
-  textarea { width: 100%; resize: none; padding: 12px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px; }
+  form { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 6px 10px; padding: 12px 18px; border-top: 1px solid var(--line); }
+  form small, form p { grid-column: 1 / -1; margin: 0; }
+  textarea { height: auto; min-height: 0; width: 100%; resize: none; padding: 8px 12px; font: inherit; color: inherit; background: var(--field); border: 1px solid var(--line); border-radius: 8px; }
   footer { display: flex; justify-content: flex-end; align-items: center; gap: 12px; margin-top: 10px; }
   small { margin-right: auto; color: var(--text-soft); }
   [role=alert] { color: var(--red); }
