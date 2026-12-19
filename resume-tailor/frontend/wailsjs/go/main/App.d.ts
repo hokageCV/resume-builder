@@ -4,6 +4,8 @@ import {main} from '../models';
 
 export function ApplySelectedEdits(arg1:string,arg2:Array<main.UnitEdit>):Promise<string>;
 
+export function ChatResume(arg1:string,arg2:Array<string>,arg3:string,arg4:Array<main.EditableUnit>):Promise<main.JDMatchResult>;
+
 export function Compile(arg1:string):Promise<main.CompileResult>;
 
 export function ExportSource(arg1:string,arg2:string,arg3:boolean):Promise<string>;

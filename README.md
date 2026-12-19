@@ -26,6 +26,14 @@ A local-first desktop app for editing and previewing LaTeX resumes.
   source. ZIP export currently contains `main.tex` only; multi-file projects
   and bundling `.cls` files/assets require project import, which is not yet
   supported.
+- Choose **Edit with chat** in the resume editor to rewrite existing summary,
+  skills, experience or project text. Press Enter to send or Shift+Enter for a
+  new line. Each request shares resume text (including contact details and
+  links) and up to four recent exchanges with your configured provider.
+  **Apply edit** saves that change to the active variant and rebuilds the PDF.
+  Fork first to keep the original. Rewritten bullets use plain text and lose
+  any inline formatting. A new reply replaces pending proposals. Leaving
+  chat or switching variants clears the conversation.
 - Use **JD Matcher** to compare a saved resume variant with a job description.
   The review includes a fit score, strengths, gaps, and optional resume edits.
   Prompt and positioning guidance can be added for each review; the review

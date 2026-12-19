@@ -6,6 +6,10 @@ export function ApplySelectedEdits(arg1, arg2) {
   return window['go']['main']['App']['ApplySelectedEdits'](arg1, arg2);
 }
 
+export function ChatResume(arg1, arg2, arg3, arg4) {
+  return window['go']['main']['App']['ChatResume'](arg1, arg2, arg3, arg4);
+}
+
 export function Compile(arg1) {
   return window['go']['main']['App']['Compile'](arg1);
 }

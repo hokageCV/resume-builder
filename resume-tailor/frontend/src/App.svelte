@@ -3,6 +3,7 @@
   import { ApplySelectedEdits, Compile, ExportSource, GetSettings, MatchJobDescription, RepairCompile, SaveDraft, SavePDF, SaveSettings, Shorten, StartCodexLogin, Tailor } from '../wailsjs/go/main/App.js'
   import type { main } from '../wailsjs/go/models'
   import RichBulletEditor from './RichBulletEditor.svelte'
+  import ResumeChat from './ResumeChat.svelte'
   import { blankEducation, blankExperience, blankProject, blankResume, bulletText, defaultLayout, defaultSectionOrder, normalizeSectionOrder, projectBulletRuns, resumeToLatex, type ResumeData, type ResumeSection } from './resume'
 
   function createStarterResume(): ResumeData {
@@ -121,6 +122,7 @@
   let settingsMessage = $state('')
   let settingsError = $state('')
   let activeView = $state<'editor' | 'matcher'>('editor')
+  let chatOpen = $state(false)
   let matcherVariantId = $state(initialActiveVariantId)
   let matcherJobDescription = $state('')
   let matcherCustomInstructions = $state('')
@@ -368,6 +370,29 @@
     matcherError = ''
   }
 
+  function applyChatEdit(edit: main.MatchSuggestion) {
+    replaceUnit(resume, edit)
+    syncResume()
+    invalidateMatcherReview()
+    void compile()
+  }
+
+  function chatContext(data: ResumeData) {
+    return [
+      resumeMatchContext(data),
+      ...data.experience.map((job, i) => `experience.${i}: ${job.title} at ${job.company}, ${job.dates}; ${job.stack}`),
+      ...data.projects.map((project, i) => `projects.${i}: ${project.name}`),
+    ].join('\n')
+  }
+
+  function replaceUnit(data: ResumeData, suggestion: main.MatchSuggestion) {
+    const path = suggestion.id.split('.')
+    if (path[0] === 'summary') data.summary = suggestion.text
+    else if (path[0] === 'skills') data.skills = suggestion.text
+    else if (path[0] === 'experience') data.experience[Number(path[1])].bullets[Number(path[3])] = suggestion.text
+    else if (path[0] === 'projects') data.projects[Number(path[1])].description[Number(path[3])] = [{ text: suggestion.text }]
+  }
+
   function createMatchVariant(): void {
     if (!matcherReview || !matcherCompanyName.trim() || acceptedSuggestions.size === 0) return
     const parent = variants.find((variant) => variant.id === matcherVariantId)
@@ -380,16 +405,7 @@
         matcherError = 'The selected resume changed after this review. Run the match again before applying suggestions.'
         return
       }
-      const path = suggestion.id.split('.')
-      if (path[0] === 'summary') data.summary = suggestion.text
-      else if (path[0] === 'skills') data.skills = suggestion.text
-      else if (path[0] === 'experience') {
-        const item = data.experience[Number(path[1])]
-        if (item) item.bullets[Number(path[3])] = suggestion.text
-      } else if (path[0] === 'projects') {
-        const item = data.projects[Number(path[1])]
-        if (item) item.description[Number(path[3])] = [{ text: suggestion.text }]
-      }
+      replaceUnit(data, suggestion)
     }
     const variant: ResumeVariant = {
       id: crypto.randomUUID(),
@@ -940,7 +956,10 @@
           </div>
         </div>
         <div class="panel-heading-actions">
-          <button class="source-toggle" onclick={() => { sourceMode = !sourceMode; if (!sourceMode) syncResume() }}>
+          <button class="variant-fork-button" disabled={sourceMode} aria-pressed={chatOpen} onclick={() => chatOpen = !chatOpen}>
+            {chatOpen ? 'Back to form' : 'Edit with chat'}
+          </button>
+          <button class="source-toggle" disabled={chatOpen} onclick={() => { sourceMode = !sourceMode; if (!sourceMode) syncResume() }}>
             {sourceMode ? 'Back to form' : 'Advanced source'}
           </button>
           <button class="variant-fork-button" onclick={() => { variantNameDraft = ''; showVariantForm = !showVariantForm }}>Fork</button>
@@ -970,7 +989,12 @@
           <button class="variant-cancel" type="button" onclick={() => { showVariantForm = false; variantNameDraft = '' }}>Cancel</button>
         </form>
       {/if}
-      {#if sourceMode}
+      {#if chatOpen}
+        {#key activeVariantId}
+          <ResumeChat context={chatContext(resume)} units={resumeMatchUnits(resume)}
+            snapshot={() => JSON.stringify(resume)} {compiling} apply={applyChatEdit} />
+        {/key}
+      {:else if sourceMode}
         <label class="sr-only" for="tex-source">LaTeX source</label>
         <textarea id="tex-source" bind:value={tex} spellcheck="false" aria-label="LaTeX source"></textarea>
       {:else}
