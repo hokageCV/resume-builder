@@ -3,6 +3,7 @@ set -euo pipefail
 
 app_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
 app_path="$HOME/.local/opt/resume-tailor/resume-tailor"
+launcher_path="$HOME/.local/opt/resume-tailor/launch-linux.sh"
 icon_path="$HOME/.local/share/pixmaps/resume-tailor.png"
 desktop_path="$HOME/.local/share/applications/resume-tailor.desktop"
 
@@ -12,10 +13,11 @@ if [[ ! -x "$app_dir/build/bin/resume-tailor" ]]; then
 fi
 
 install -Dm755 "$app_dir/build/bin/resume-tailor" "$app_path"
+install -Dm755 "$app_dir/launch-linux.sh" "$launcher_path"
 install -Dm644 "$app_dir/build/appicon.png" "$icon_path"
 install -d "$(dirname "$desktop_path")"
 
-escaped_app_path="${app_path//\\/\\\\}"
+escaped_app_path="${launcher_path//\\/\\\\}"
 escaped_app_path="${escaped_app_path//\"/\\\"}"
 cat > "$desktop_path" <<EOF
 [Desktop Entry]
